@@ -126,7 +126,7 @@ export const listSales = asyncHandler(async (req, res) => {
   // 3. If staffId is missing, default to ONLY the current user's sales.
 
   const perms = req.user.designation?.permissions || {};
-  const isManagerial = ['COMPANY_OWNER', 'COMPANY_MANAGER', 'SUPER_ADMIN', 'ADMIN_EMPLOYEE'].includes(req.user.role) || perms.salesTracker;
+  const isManagerial = ['COMPANY_OWNER', 'COMPANY_MANAGER', 'SUPER_ADMIN', 'ADMIN_EMPLOYEE', 'STOCKIST'].includes(req.user.role) || perms.salesTracker;
 
   if (staffId === 'all') {
     if (!isManagerial) throw ApiError.forbidden('Only managers can view all sales');
@@ -137,8 +137,10 @@ export const listSales = asyncHandler(async (req, res) => {
     }
     filter.staff = staffId;
   } else {
-    // Default: Show only own sales
-    filter.staff = req.user._id;
+    // Default: Show only own sales unless managerial
+    if (!isManagerial) {
+      filter.staff = req.user._id;
+    }
   }
 
   const { period, startDate, endDate, customerId } = req.query;

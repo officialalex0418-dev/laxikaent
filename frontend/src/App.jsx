@@ -1,22 +1,20 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { LocalNotifications } from '@capacitor/local-notifications';
-import { StatusBar, Style } from '@capacitor/status-bar';
 import { Capacitor } from '@capacitor/core';
 import {
-  LayoutDashboard, Building2, Users, Package, Wallet, Settings, ShieldCheck,
+  LayoutDashboard, Users, Package, Wallet, Settings, ShieldCheck,
   MapPin, Boxes, Truck, TrendingUp, FileText, CalendarCheck, CalendarOff, User,
-  MessageSquare, LayoutGrid, Inbox, LifeBuoy, Store, PackageCheck, Calculator, RotateCcw, Undo2
+  MessageSquare, LifeBuoy, Store, PackageCheck, Calculator, RotateCcw, Undo2, Building2
 } from 'lucide-react';
 import { api } from '@/api/client';
 import { useAuth } from '@/context/AuthContext';
 import { useAppPermissions } from '@/hooks/useAppPermissions';
 import { Spinner } from '@/components/ui';
-import { ROLE_HOME, getRoleHome } from '@/lib/utils';
+import { getRoleHome } from '@/lib/utils';
 import DashboardLayout from '@/layouts/DashboardLayout';
 import SplashScreen from '@/components/SplashScreen/SplashScreen';
-import { useState } from 'react';
 
 // Auth
 import Login from '@/pages/auth/Login';
@@ -26,30 +24,16 @@ import ResetPassword from '@/pages/auth/ResetPassword';
 // Super Admin
 import SuperAdminDashboard from '@/pages/superadmin/SuperAdminDashboard';
 import AdminEmployeeDashboard from '@/pages/superadmin/AdminEmployeeDashboard';
-import SuperDashboard from '@/pages/superadmin/Dashboard';
-import Companies from '@/pages/superadmin/Companies';
 import Stockists from '@/pages/superadmin/Stockists';
 import Packages from '@/pages/superadmin/Packages';
 import PackageHub from '@/pages/superadmin/PackageHub';
 import SystemEmployees from '@/pages/superadmin/SystemEmployees';
-import CompanyStaff from '@/pages/superadmin/CompanyStaff';
 import StockistEmployees from '@/pages/superadmin/StockistEmployees';
 import EmployeeHub from '@/pages/superadmin/EmployeeHub';
-import Products from '@/pages/superadmin/Products';
-import Configuration from '@/pages/superadmin/Configuration';
-import Designations from '@/pages/superadmin/Designations';
-import Shifts from '@/pages/superadmin/Shifts';
 import AuditLogs from '@/pages/superadmin/AuditLogs';
 import AdminSettings from '@/pages/superadmin/AdminSettings';
-import InquiryList from '@/pages/superadmin/inquiry/InquiryList';
-import InquiryDetail from '@/pages/superadmin/inquiry/InquiryDetail';
-import SupportManagement from '@/pages/superadmin/support/SupportManagement';
-import AdminTicketDetail from '@/pages/superadmin/support/AdminTicketDetail';
 
-// Company
-import CompanyOwnerDashboard from '@/pages/company/CompanyOwnerDashboard';
-import CompanyEmployeeDashboard from '@/pages/company/CompanyEmployeeDashboard';
-import CompanyDashboard from '@/pages/company/Dashboard';
+// Shared / Company pages used by stockist & staff
 import StaffList from '@/pages/company/StaffList';
 import LiveTracking from '@/pages/company/LiveTracking';
 import InventoryPage from '@/pages/company/Inventory';
@@ -79,12 +63,11 @@ import LinkVendor from '@/pages/company/LinkVendor';
 import Chat from '@/pages/shared/Complaints';
 
 // Staff
-import StaffDashboard from '@/pages/staff/Dashboard';
+import CompanyEmployeeDashboard from '@/pages/company/CompanyEmployeeDashboard';
 
 // Stockist
 import StockistOwnerDashboard from '@/pages/stockist/StockistOwnerDashboard';
 import StockistEmployeeDashboard from '@/pages/stockist/StockistEmployeeDashboard';
-import StockistDashboard from '@/pages/stockist/StockistDashboard';
 import StockistAccountManager from '@/pages/stockist/StockistAccountManager';
 import SalesStatistics from '@/pages/stockist/SalesStatistics';
 import StaffAttendance from '@/pages/staff/Attendance';
@@ -107,7 +90,7 @@ function Protected({ roles, children }) {
   if (user.needsPasswordChange) return <Navigate to="/change-password" replace />;
 
   if (roles && !roles.includes(user.role)) {
-    if (roles.includes('STOCKIST') && user.stockist && ['STOCKIST', 'COMPANY_MANAGER', 'STAFF'].includes(user.role)) {
+    if (roles.includes('STOCKIST') && (user.stockist || user.role === 'COMPANY_OWNER') && ['STOCKIST', 'COMPANY_OWNER', 'COMPANY_MANAGER', 'STAFF'].includes(user.role)) {
       return children;
     }
     return <Navigate to={getRoleHome(user)} replace />;
@@ -118,37 +101,11 @@ function Protected({ roles, children }) {
 
 const adminNav = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/admin/companies', label: 'Companies', icon: Building2 },
   { to: '/admin/stockists', label: 'Stockists', icon: Store },
   { to: '/admin/packages', label: 'Packages', icon: Package },
   { to: '/admin/employee', label: 'Employee', icon: Users },
-  { to: '/admin/products', label: 'RCS Products', icon: LayoutGrid },
-  { to: '/admin/inquiries', label: 'Inquiries', icon: Inbox },
-  { to: '/admin/support', label: 'Support Tickets', icon: LifeBuoy },
-  { to: '/admin/configuration', label: 'Configuration', icon: Settings },
   { to: '/admin/audit-logs', label: 'Audit Logs', icon: ShieldCheck },
   { to: '/admin/settings', label: 'Settings', icon: Settings },
-];
-
-const companyNav = [
-  { to: '/company', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/company/Staff', label: 'Employee', icon: Users },
-  { to: '/company/tracking', label: 'Live Tracking', icon: MapPin },
-  { to: '/company/attendance', label: 'Attendance', icon: CalendarCheck },
-  { to: '/company/leaves', label: 'Leave Management', icon: CalendarOff },
-  { to: '/company/sales', label: 'Sales Tracker', icon: TrendingUp },
-  { to: '/company/sales-return', label: 'Sales Return', icon: RotateCcw },
-  { to: '/company/customers', label: 'Customer Master List', icon: Users },
-  { to: '/company/inventory', label: 'Inventory', icon: Boxes },
-  { to: '/company/distributors', label: 'Distributors', icon: Truck },
-  { to: '/company/vendors', label: 'Vendors', icon: Building2 },
-  { to: '/company/purchase-return', label: 'Purchase Return', icon: Undo2 },
-  { to: '/company/payroll', label: 'Payroll Management', icon: Wallet },
-  { to: '/company/complaints', label: 'Chat', icon: MessageSquare },
-  { to: '/company/support', label: 'Support', icon: LifeBuoy },
-  { to: '/company/reports', label: 'Reports', icon: FileText },
-  { to: '/company/configuration', label: 'Configuration', icon: Settings },
-  { to: '/company/settings', label: 'Settings', icon: Settings },
 ];
 
 const staffNavBase = [
@@ -170,7 +127,7 @@ const stockistNav = [
   { to: '/stockist/payroll', label: 'My Payroll', icon: Wallet },
   { to: '/stockist/accounts', label: 'Account Manager', icon: Calculator },
   { to: '/stockist/staff', label: 'Employee', icon: Users },
-  { to: '/stockist/sales', label: 'Sales Tracker', icon: TrendingUp },
+  { to: '/stockist/sales', label: 'Order Management', icon: TrendingUp },
   { to: '/stockist/sales-return', label: 'Sales Return', icon: RotateCcw },
   { to: '/stockist/dispatch-payment', label: 'Dispatch and Payment', icon: PackageCheck },
   { to: '/stockist/inventory', label: 'Inventory', icon: Boxes },
@@ -190,7 +147,7 @@ export default function App() {
 
   const hasFeature = (feature) => {
     if (['SUPER_ADMIN', 'ADMIN_EMPLOYEE'].includes(user?.role)) return true;
-    const features = user?.company?.package?.features || {};
+    const features = user?.company?.package?.features || user?.stockist?.package?.features || {};
     if (feature === 'distributorManagement') {
       return features.distributorManagement !== false;
     }
@@ -201,57 +158,25 @@ export default function App() {
     if (user?.role === 'SUPER_ADMIN') return true;
     if (user?.role === 'ADMIN_EMPLOYEE') {
       const perms = user.designation?.permissions || {};
-      if (item.to === '/admin/companies') return perms.companies;
       if (item.to === '/admin/stockists') return perms.companies;
       if (item.to === '/admin/packages') return perms.packages;
       if (item.to === '/admin/employee') return perms.systemEmployees || perms.companyStaff;
-      if (item.to === '/admin/configuration') return perms.configuration;
     }
     return true;
   });
 
-  const filteredCompanyNav = companyNav.filter(item => {
-    if (item.to === '/company/complaints' && !hasFeature('complaintChat')) return false;
-    if (item.to === '/company/sales' && !hasFeature('salesTracking')) return false;
-    if (item.to === '/company/inventory' && !hasFeature('inventoryManagement')) return false;
-    if (item.to === '/company/distributors' && !hasFeature('distributorManagement')) return false;
-    if (item.to === '/company/vendors' && !hasFeature('vendorManagement')) return false;
-    if (item.to === '/company/payroll' && !hasFeature('payrollManagement')) return false;
-
-    if (user?.role === 'COMPANY_OWNER') return true;
-
-    if (user?.designation?.permissions) {
-      const perms = user.designation.permissions;
-      if (item.to === '/company/Staff') return perms.staff;
-      if (item.to === '/company/tracking') return perms.liveTracking;
-      if (item.to === '/company/attendance') return perms.attendance;
-      if (item.to === '/company/leaves') return perms.leaves;
-      if (item.to === '/company/sales') return perms.salesTracker;
-      if (item.to === '/company/customers') return perms.customerMasterList;
-      if (item.to === '/company/inventory') return perms.inventory;
-      if (item.to === '/company/distributors') return perms.distributors;
-      if (item.to === '/company/vendors') return perms.vendors;
-      if (item.to === '/company/payroll') return perms.payroll;
-      if (item.to === '/company/complaints') return perms.complaints;
-      if (item.to === '/company/reports') return perms.reports;
-      if (item.to === '/company/configuration') return perms.configuration;
-    }
-
-    return user?.role === 'COMPANY_MANAGER';
-  });
-
   const filteredStockistNav = stockistNav.map(item => {
     if (item.to === '/stockist/attendance') {
-      const hasPerm = user?.role === 'STOCKIST' || user?.role === 'COMPANY_MANAGER' || user?.designation?.permissions?.attendance;
+      const hasPerm = user?.role === 'STOCKIST' || user?.role === 'COMPANY_OWNER' || user?.role === 'COMPANY_MANAGER' || user?.designation?.permissions?.attendance;
       return { ...item, label: hasPerm ? 'Attendance Management' : 'Attendance' };
     }
     if (item.to === '/stockist/leaves') {
-      const hasPerm = user?.role === 'STOCKIST' || user?.role === 'COMPANY_MANAGER' || user?.designation?.permissions?.leaves;
+      const hasPerm = user?.role === 'STOCKIST' || user?.role === 'COMPANY_OWNER' || user?.role === 'COMPANY_MANAGER' || user?.designation?.permissions?.leaves;
       return { ...item, label: hasPerm ? 'Leave Management' : 'Leave' };
     }
     return item;
   }).filter(item => {
-    if (user?.role === 'STOCKIST' || user?.role === 'COMPANY_MANAGER') return true;
+    if (user?.role === 'STOCKIST' || user?.role === 'COMPANY_OWNER' || user?.role === 'COMPANY_MANAGER') return true;
 
     // Base items always shown for staff
     if (['/stockist/dashboard', '/stockist/attendance', '/stockist/leaves', '/stockist/payroll', '/stockist/support', '/stockist/settings'].includes(item.to)) {
@@ -326,7 +251,6 @@ export default function App() {
   useEffect(() => {
     requestAllPermissions().catch(() => {});
 
-    // Native Push Notifications Initialization
     if (Capacitor.isNativePlatform()) {
       (async () => {
         try {
@@ -334,15 +258,14 @@ export default function App() {
             return;
           }
 
-          // Create high-importance channels for Android heads-up notifications
           try {
             await Promise.all([
               PushNotifications.createChannel({
                 id: 'bs_alerts',
                 name: 'Business Sarthi Alerts',
                 description: 'Critical business notifications & chat messages',
-                importance: 5, // High Importance (shows banner & plays sound)
-                visibility: 1, // Public
+                importance: 5,
+                visibility: 1,
                 sound: 'default',
                 vibration: true,
               }),
@@ -360,10 +283,8 @@ export default function App() {
             console.warn('FCM Channel Creation Warning:', chErr);
           }
 
-          // Remove any existing listeners before re-adding
           await PushNotifications.removeAllListeners();
 
-          // Set up listeners first before calling register()
           await PushNotifications.addListener('registration', token => {
             console.log('FCM Registration Token received:', token.value);
             localStorage.setItem('fcm_token', token.value);
@@ -404,7 +325,6 @@ export default function App() {
             console.log('Push notification action tapped:', action);
           });
 
-          // Request permissions and register device with FCM
           const result = await PushNotifications.requestPermissions();
           const isGranted = result.receive === 'granted' || result.display === 'granted' || Capacitor.getPlatform() === 'android';
           if (isGranted) {
@@ -427,7 +347,6 @@ export default function App() {
     }
   }, [requestAllPermissions]);
 
-  // Handle Parallel Initialization and Splash Animation
   if (!splashFinished) {
     return (
       <SplashScreen
@@ -437,7 +356,6 @@ export default function App() {
     );
   }
 
-  // If splash is done but app is still loading (rare safety case)
   if (loading) return <Spinner />;
 
   return (
@@ -457,87 +375,23 @@ export default function App() {
         }
       >
         <Route index element={user?.role === 'ADMIN_EMPLOYEE' ? <AdminEmployeeDashboard /> : <SuperAdminDashboard />} />
-        <Route path="companies" element={<Companies />} />
         <Route path="stockists" element={<Stockists />} />
         <Route path="packages">
           <Route index element={<PackageHub />} />
-          <Route path="company" element={<Packages type="COMPANY" />} />
           <Route path="stockist" element={<Packages type="STOCKIST" />} />
         </Route>
         <Route path="employee">
           <Route index element={<EmployeeHub />} />
           <Route path="system" element={<SystemEmployees />} />
-          <Route path="company" element={<CompanyStaff />} />
           <Route path="stockist" element={<StockistEmployees />} />
         </Route>
         <Route path="employees" element={<Navigate to="employee/system" replace />} />
-        <Route path="company-staff" element={<Navigate to="employee/company" replace />} />
-        <Route path="products" element={<Products />} />
-        <Route path="configuration">
-          <Route index element={<Configuration />} />
-          <Route path="designations" element={<Designations />} />
-          <Route path="shifts" element={<Shifts />} />
-        </Route>
         <Route path="audit-logs" element={<AuditLogs />} />
         <Route path="settings" element={<AdminSettings />} />
-        <Route path="inquiries" element={<InquiryList />} />
-        <Route path="inquiries/:id" element={<InquiryDetail />} />
-        <Route path="support" element={<SupportManagement />} />
-        <Route path="support/:id" element={<AdminTicketDetail />} />
       </Route>
 
-      <Route
-        path="/company"
-        element={
-          <Protected roles={['COMPANY_OWNER']}>
-            <DashboardLayout title="Company Panel" nav={filteredCompanyNav} />
-          </Protected>
-        }
-      >
-        <Route index element={<CompanyOwnerDashboard />} />
-        <Route path="Staff" element={<StaffList />} />
-        <Route path="tracking" element={<LiveTracking />} />
-        <Route path="attendance" element={
-          user?.role === 'STOCKIST' || user?.role === 'COMPANY_MANAGER' || user?.designation?.permissions?.attendance
-            ? <AttendancePage />
-            : <StaffAttendance />
-        } />
-        <Route path="leaves" element={
-          user?.role === 'STOCKIST' || user?.role === 'COMPANY_MANAGER' || user?.designation?.permissions?.leaves
-            ? <Leaves />
-            : <StaffLeaves />
-        } />
-        <Route path="sales" element={<SalesTracker />} />
-        <Route path="sales-return" element={<SalesReturnList />} />
-        <Route path="sales-statistics" element={<SalesStatistics />} />
-        <Route path="dispatch-payment" element={<StockistDispatchPayment />} />
-        <Route path="customers" element={<CompanyCustomers />} />
-        <Route path="inventory" element={<InventoryPage />} />
-        <Route path="distributors" element={<Distributors />} />
-        <Route path="distributors/:id" element={<DistributorDetails />} />
-        <Route path="vendors" element={<Vendors />} />
-        <Route path="vendors/:id" element={<VendorDetails />} />
-        <Route path="purchase-return" element={<PurchaseReturnList />} />
-        <Route path="payroll" element={<CompanyPayroll />} />
-        <Route path="complaints" element={hasFeature('complaintChat') ? <Chat /> : <Navigate to="/company" />} />
-        <Route path="support" element={<TicketList />} />
-        <Route path="support/:id" element={<TicketDetail />} />
-        <Route path="reports" element={<Reports />} />
-        <Route path="configuration">
-          <Route index element={<CompanyConfiguration />} />
-          <Route path="designations" element={<CompanyDesignations />} />
-          <Route path="branches" element={<CompanyBranches />} />
-          <Route path="shifts" element={<CompanyShifts />} />
-          <Route path="targets" element={<CompanyTargets />} />
-          <Route path="departments" element={<CompanyDepartments />} />
-          <Route path="leaves" element={<CompanyLeavesConfig />} />
-          <Route path="holidays" element={<HolidayCalendar />} />
-          <Route path="link-stockist" element={<LinkStockist />} />
-          <Route path="link-vendor" element={<LinkVendor />} />
-        </Route>
-        <Route path="settings" element={<CompanySettings />} />
-        <Route path="settings/edit" element={<CompanyEditProfile />} />
-      </Route>
+      {/* Company interface removed; redirect to stockist */}
+      <Route path="/company/*" element={<Navigate to="/stockist" replace />} />
 
       <Route
         path="/staff"
@@ -591,7 +445,7 @@ export default function App() {
       <Route
         path="/stockist"
         element={
-          <Protected roles={['STOCKIST', 'COMPANY_MANAGER', 'STAFF']}>
+          <Protected roles={['STOCKIST', 'COMPANY_OWNER', 'COMPANY_MANAGER', 'STAFF']}>
             <DashboardLayout title="Stockist Panel" nav={filteredStockistNav} />
           </Protected>
         }
@@ -601,12 +455,12 @@ export default function App() {
         <Route path="accounts" element={<StockistAccountManager />} />
         <Route path="staff" element={<StaffList />} />
         <Route path="attendance" element={
-          user?.role === 'STOCKIST' || user?.role === 'COMPANY_MANAGER' || user?.designation?.permissions?.attendance
+          user?.role === 'STOCKIST' || user?.role === 'COMPANY_OWNER' || user?.role === 'COMPANY_MANAGER' || user?.designation?.permissions?.attendance
             ? <AttendancePage />
             : <StaffAttendance />
         } />
         <Route path="leaves" element={
-          user?.role === 'STOCKIST' || user?.role === 'COMPANY_MANAGER' || user?.designation?.permissions?.leaves
+          user?.role === 'STOCKIST' || user?.role === 'COMPANY_OWNER' || user?.role === 'COMPANY_MANAGER' || user?.designation?.permissions?.leaves
             ? <Leaves />
             : <StaffLeaves />
         } />

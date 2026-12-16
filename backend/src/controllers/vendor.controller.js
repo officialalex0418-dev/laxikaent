@@ -4,6 +4,7 @@ import { Vendor, Purchase, VendorPayment, Company, PurchaseReturn, VendorAdjustm
 import { ApiError, asyncHandler } from '../utils/ApiError.js';
 import { getPagination, paginatedResponse } from '../utils/pagination.js';
 import { audit } from '../utils/audit.js';
+import { runInTransaction } from '../utils/transaction.js';
 
 /** GET /vendors */
 export const listVendors = asyncHandler(async (req, res) => {
@@ -190,33 +191,28 @@ export const recordVendorPayment = asyncHandler(async (req, res) => {
     };
   }
 
-  const session = await mongoose.startSession();
-  let payment;
+  const payment = await runInTransaction(async (session) => {
+    const [createdPayment] = await VendorPayment.create([paymentData], session ? { session } : undefined);
 
-  try {
-    await session.withTransaction(async () => {
-      [payment] = await VendorPayment.create([paymentData], { session });
+    const updatedVendor = await Vendor.findOneAndUpdate(
+      { _id: vendorId, company: req.companyId },
+      { $inc: { outstandingBalance: -Number(amount) } },
+      { ...(session && { session }), new: true }
+    );
 
-      const updatedVendor = await Vendor.findOneAndUpdate(
-        { _id: vendorId, company: req.companyId },
-        { $inc: { outstandingBalance: -Number(amount) } },
-        { session, new: true }
-      );
+    if (!updatedVendor) {
+      throw ApiError.notFound('Vendor not found');
+    }
 
-      if (!updatedVendor) {
-        throw ApiError.notFound('Vendor not found');
-      }
+    if (req.idempotencyRecord) {
+      req.idempotencyRecord.status = 'COMPLETED';
+      req.idempotencyRecord.responseBody = { success: true, data: { payment: createdPayment } };
+      req.idempotencyRecord.responseStatus = 201;
+      await req.idempotencyRecord.save(session ? { session } : undefined);
+    }
 
-      if (req.idempotencyRecord) {
-        req.idempotencyRecord.status = 'COMPLETED';
-        req.idempotencyRecord.responseBody = { success: true, data: { payment } };
-        req.idempotencyRecord.responseStatus = 201;
-        await req.idempotencyRecord.save({ session });
-      }
-    });
-  } finally {
-    session.endSession();
-  }
+    return createdPayment;
+  });
 
   audit({ req, action: 'RECORD_VENDOR_PAYMENT', entity: 'VendorPayment', entityId: payment._id });
   res.status(201).json({ success: true, data: { payment } });

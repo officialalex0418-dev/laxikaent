@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { Purchase, Inventory } from '../models/index.js';
 import { ApiError, asyncHandler } from '../utils/ApiError.js';
 import { audit } from '../utils/audit.js';
+import { runInTransaction } from '../utils/transaction.js';
 
 export const createPurchase = asyncHandler(async (req, res) => {
   const { items, discountPct, vatPct, vendorId, billNumber, billDate } = req.body;
@@ -11,120 +12,118 @@ export const createPurchase = asyncHandler(async (req, res) => {
     throw ApiError.badRequest('Purchase items are required');
   }
 
-  const session = await mongoose.startSession();
-  let purchase;
+  const purchase = await runInTransaction(async (session) => {
+    let totalAmount = 0;
+    const processedItems = [];
 
-  try {
-    await session.withTransaction(async () => {
-      let totalAmount = 0;
-      const processedItems = [];
+    for (const rawItem of items) {
+      const item = {
+        productName: String(rawItem.productName || rawItem.product || 'Product').trim(),
+        batch: String(rawItem.batch || 'GENERAL').trim(),
+        price: Number(rawItem.price) || 0,
+        mrp: Number(rawItem.mrp || rawItem.price || 0),
+        quantity: Number(rawItem.quantity) || 1,
+        expiryDate: rawItem.expiryDate || null
+      };
 
-      for (const rawItem of items) {
-        const item = {
-          productName: String(rawItem.productName || rawItem.product || 'Product').trim(),
-          batch: String(rawItem.batch || 'GENERAL').trim(),
-          price: Number(rawItem.price) || 0,
-          mrp: Number(rawItem.mrp || rawItem.price || 0),
-          quantity: Number(rawItem.quantity) || 1,
-          expiryDate: rawItem.expiryDate || null
-        };
+      const itemAmount = item.price * item.quantity;
+      totalAmount += itemAmount;
 
-        const itemAmount = item.price * item.quantity;
-        totalAmount += itemAmount;
+      let query = Inventory.findOne({
+        productName: item.productName,
+        batchNumber: item.batch,
+        company: companyId
+      });
+      if (session) query = query.session(session);
+      let product = await query.select('+movements');
 
-        let product = await Inventory.findOne({
+      if (product) {
+        product.quantity += item.quantity;
+        product.costPrice = item.price;
+        product.mrp = item.mrp || product.mrp || 0;
+        product.sellingPrice = product.mrp;
+        if (item.expiryDate) product.expiryDate = item.expiryDate;
+        if (vendorId) product.vendor = vendorId;
+
+        product.movements.push({
+          type: 'IN',
+          quantity: item.quantity,
+          note: `Purchase Entry - Restock Batch: ${item.batch}`,
+          by: req.user._id
+        });
+        await product.save(session ? { session } : undefined);
+      } else {
+        const createOpts = session ? { session } : undefined;
+        [product] = await Inventory.create([{
+          company: companyId,
           productName: item.productName,
+          sku: `AUTO-${Math.random().toString(36).substr(2, 6).toUpperCase()}`,
           batchNumber: item.batch,
-          company: companyId
-        }).session(session).select('+movements');
-
-        if (product) {
-          product.quantity += item.quantity;
-          product.costPrice = item.price;
-          product.mrp = item.mrp || product.mrp || 0;
-          product.sellingPrice = product.mrp;
-          if (item.expiryDate) product.expiryDate = item.expiryDate;
-          if (vendorId) product.vendor = vendorId;
-
-          product.movements.push({
+          quantity: item.quantity,
+          costPrice: item.price,
+          mrp: item.mrp,
+          sellingPrice: item.mrp,
+          vendor: vendorId || null,
+          expiryDate: item.expiryDate,
+          movements: [{
             type: 'IN',
             quantity: item.quantity,
-            note: `Purchase Entry - Restock Batch: ${item.batch}`,
+            note: `New Purchase Entry - New Batch/Listing`,
             by: req.user._id
-          });
-          await product.save({ session });
-        } else {
-          [product] = await Inventory.create([{
-            company: companyId,
-            productName: item.productName,
-            sku: `AUTO-${Math.random().toString(36).substr(2, 6).toUpperCase()}`,
-            batchNumber: item.batch,
-            quantity: item.quantity,
-            costPrice: item.price,
-            mrp: item.mrp,
-            sellingPrice: item.mrp,
-            vendor: vendorId || null,
-            expiryDate: item.expiryDate,
-            movements: [{
-              type: 'IN',
-              quantity: item.quantity,
-              note: `New Purchase Entry - New Batch/Listing`,
-              by: req.user._id
-            }]
-          }], { session });
-        }
-
-        processedItems.push({
-          product: product._id,
-          productName: item.productName,
-          batch: item.batch,
-          price: item.price,
-          mrp: item.mrp,
-          quantity: item.quantity,
-          amount: itemAmount,
-          expiryDate: item.expiryDate
-        });
+          }]
+        }], createOpts);
       }
 
-      const discountAmount = (totalAmount * (Number(discountPct) || 0)) / 100;
-      const taxableAmount = totalAmount - discountAmount;
-      const vatAmount = (taxableAmount * (Number(vatPct) || 0)) / 100;
-      const netTotal = taxableAmount + vatAmount;
+      processedItems.push({
+        product: product._id,
+        productName: item.productName,
+        batch: item.batch,
+        price: item.price,
+        mrp: item.mrp,
+        quantity: item.quantity,
+        amount: itemAmount,
+        expiryDate: item.expiryDate
+      });
+    }
 
-      [purchase] = await Purchase.create([{
-        company: companyId,
-        staff: req.user._id,
-        vendor: vendorId || null,
-        billNumber,
-        billDate,
-        items: processedItems,
-        totalAmount,
-        discountPct: Number(discountPct) || 0,
-        discountAmount,
-        taxableAmount,
-        vatPct: Number(vatPct) || 0,
-        vatAmount,
-        netTotal
-      }], { session });
+    const discountAmount = (totalAmount * (Number(discountPct) || 0)) / 100;
+    const taxableAmount = totalAmount - discountAmount;
+    const vatAmount = (taxableAmount * (Number(vatPct) || 0)) / 100;
+    const netTotal = taxableAmount + vatAmount;
 
-      if (vendorId) {
-        await mongoose.model('Vendor').findByIdAndUpdate(
-          vendorId,
-          { $inc: { outstandingBalance: netTotal } },
-          { session }
-        );
-      }
+    const [newPurchase] = await Purchase.create([{
+      company: companyId,
+      staff: req.user._id,
+      vendor: vendorId || null,
+      billNumber,
+      billDate,
+      items: processedItems,
+      totalAmount,
+      discountPct: Number(discountPct) || 0,
+      discountAmount,
+      taxableAmount,
+      vatPct: Number(vatPct) || 0,
+      vatAmount,
+      netTotal
+    }], session ? { session } : undefined);
 
-      if (req.idempotencyRecord) {
-        req.idempotencyRecord.status = 'COMPLETED';
-        req.idempotencyRecord.responseBody = { success: true, data: purchase };
-        req.idempotencyRecord.responseStatus = 201;
-        await req.idempotencyRecord.save({ session });
-      }
-    });
-  } finally {
-    session.endSession();
-  }
+    if (vendorId) {
+      await mongoose.model('Vendor').findByIdAndUpdate(
+        vendorId,
+        { $inc: { outstandingBalance: netTotal } },
+        session ? { session } : undefined
+      );
+    }
+
+    if (req.idempotencyRecord) {
+      req.idempotencyRecord.status = 'COMPLETED';
+      req.idempotencyRecord.responseBody = { success: true, data: newPurchase };
+      req.idempotencyRecord.responseStatus = 201;
+      await req.idempotencyRecord.save(session ? { session } : undefined);
+    }
+
+    return newPurchase;
+  });
 
   audit({ req, action: 'CREATE_PURCHASE', entity: 'Purchase', entityId: purchase._id, meta: { netTotal: purchase.netTotal } });
 

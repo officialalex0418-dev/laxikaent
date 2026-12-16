@@ -1,18 +1,17 @@
 import { Link } from 'react-router-dom';
-import { Users, Shield, Building2, Store, ChevronRight } from 'lucide-react';
+import { Shield, Store, ChevronRight } from 'lucide-react';
 import { Card, CardBody } from '@/components/ui';
 
 export default function EmployeeHub() {
   const options = [
     { title: 'System Employees', desc: 'Manage Admin Employees and system access roles', icon: Shield, to: 'system', color: 'text-indigo-600 bg-indigo-50' },
-    { title: 'Company Employees', desc: 'Manage company staff members across all registered organizations', icon: Building2, to: 'company', color: 'text-blue-600 bg-blue-50' },
     { title: 'Stockist Employees', desc: 'Manage stockist staff members and inventory agents', icon: Store, to: 'stockist', color: 'text-emerald-600 bg-emerald-50' },
   ];
 
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Employee Management Hub</h1>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {options.map((opt) => (
           <Link key={opt.title} to={opt.to}>
             <Card className="hover:border-primary-500 transition-colors">

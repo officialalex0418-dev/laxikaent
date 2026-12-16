@@ -158,8 +158,7 @@ export const ROLE_LABELS = {
 export const getRoleHome = (user) => {
   if (!user) return '/login';
   if (user.role === 'SUPER_ADMIN' || user.role === 'ADMIN_EMPLOYEE') return '/admin';
-  if (user.role === 'COMPANY_OWNER') return '/company';
-  if (user.role === 'STOCKIST') return '/stockist';
+  if (user.role === 'STOCKIST' || user.role === 'COMPANY_OWNER') return '/stockist';
   if (user.stockist && user.role === 'STAFF') return '/stockist/dashboard';
   return '/staff';
 };
@@ -167,7 +166,7 @@ export const getRoleHome = (user) => {
 export const ROLE_HOME = {
   SUPER_ADMIN: '/admin',
   ADMIN_EMPLOYEE: '/admin',
-  COMPANY_OWNER: '/company',
+  COMPANY_OWNER: '/stockist',
   COMPANY_MANAGER: '/staff',
   STAFF: '/staff',
   STOCKIST: '/stockist',

@@ -117,10 +117,13 @@ export default function SalesTracker() {
 
   if (!analytics || !sales) return <Spinner />;
 
+  const isStockist = user?.role === 'STOCKIST' || !!user?.stockist;
+  const pageTitle = isStockist ? 'Order Management' : 'Sales Tracker';
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-        <h1 className="text-2xl font-bold">Sales Tracker</h1>
+        <h1 className="text-2xl font-bold">{pageTitle}</h1>
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold text-slate-400 uppercase">Customer:</span>

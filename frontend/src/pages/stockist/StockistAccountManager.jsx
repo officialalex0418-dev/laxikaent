@@ -157,9 +157,7 @@ export default function StockistAccountManager() {
   const hasRecords = invoices.length > 0 || purchases.length > 0 || payments.length > 0 || expenses.length > 0;
 
   // 1. Sales Amount
-  const totalSalesAmount = hasRecords
-    ? invoices.reduce((sum, inv) => sum + (Number(inv.netTotal || inv.totalAmount) || 0), 0)
-    : 260018.85;
+  const totalSalesAmount = invoices.reduce((sum, inv) => sum + (Number(inv.netTotal || inv.totalAmount) || 0), 0);
 
   // Inventory Cost Map
   const invMapById = {};
@@ -171,79 +169,61 @@ export default function StockistAccountManager() {
 
   // 2. Cost of Goods Sold
   let computedCOGS = 0;
-  if (hasRecords) {
-    invoices.forEach(inv => {
-      (inv.items || []).forEach(item => {
-        let costPrice = Number(item.costPrice || 0);
+  invoices.forEach(inv => {
+    (inv.items || []).forEach(item => {
+      let costPrice = Number(item.costPrice || 0);
 
-        if (!costPrice && item.product) {
-          if (typeof item.product === 'object' && item.product.costPrice) {
-            costPrice = Number(item.product.costPrice) || 0;
-          } else if (invMapById[item.product.toString()]) {
-            costPrice = invMapById[item.product.toString()];
-          }
+      if (!costPrice && item.product) {
+        if (typeof item.product === 'object' && item.product.costPrice) {
+          costPrice = Number(item.product.costPrice) || 0;
+        } else if (invMapById[item.product.toString()]) {
+          costPrice = invMapById[item.product.toString()];
         }
+      }
 
-        if (!costPrice && item.productName) {
-          const norm = item.productName.trim().toLowerCase();
-          if (invMapByName[norm] !== undefined) {
-            costPrice = invMapByName[norm];
-          }
+      if (!costPrice && item.productName) {
+        const norm = item.productName.trim().toLowerCase();
+        if (invMapByName[norm] !== undefined) {
+          costPrice = invMapByName[norm];
         }
+      }
 
-        if (!costPrice && item.mrp) {
-          costPrice = Number(item.mrp) || 0;
-        }
+      if (!costPrice && item.mrp) {
+        costPrice = Number(item.mrp) || 0;
+      }
 
-        const qty = Number(item.quantity) || 1;
-        computedCOGS += (costPrice * qty);
-      });
+      const qty = Number(item.quantity) || 1;
+      computedCOGS += (costPrice * qty);
     });
-  }
-  const totalPurchaseCostOfSoldGoods = hasRecords ? computedCOGS : 229107.65;
+  });
+  const totalPurchaseCostOfSoldGoods = computedCOGS;
 
   // 3. Gross Margin
-  const grossMarginAmount = hasRecords
-    ? (totalSalesAmount - totalPurchaseCostOfSoldGoods)
-    : 3310;
-  const grossMarginPercentage = hasRecords
-    ? (totalSalesAmount > 0 ? (grossMarginAmount / totalSalesAmount) * 100 : 0)
-    : 11.09;
+  const grossMarginAmount = totalSalesAmount - totalPurchaseCostOfSoldGoods;
+  const grossMarginPercentage = totalSalesAmount > 0 ? (grossMarginAmount / totalSalesAmount) * 100 : 0;
 
   // 4. Total Expenses
-  const totalExpensesOfMonth = hasRecords
-    ? expenses.reduce((sum, exp) => sum + (Number(exp.amount) || 0), 0)
-    : 3310;
+  const totalExpensesOfMonth = expenses.reduce((sum, exp) => sum + (Number(exp.amount) || 0), 0);
 
   // 5. Salary Paid
   const payrollSalarySum = payrolls.reduce((sum, p) => p.status === 'PAID' ? sum + (Number(p.netSalary) || 0) : sum, 0);
   const expenseSalarySum = expenses.reduce((sum, e) => e.category === 'SALARY' ? sum + (Number(e.amount) || 0) : sum, 0);
-  const totalSalaryPaidOfMonth = hasRecords ? (payrollSalarySum + expenseSalarySum) : 0;
+  const totalSalaryPaidOfMonth = payrollSalarySum + expenseSalarySum;
 
   // Cash Flow Metrics
-  const totalPaymentsReceived = hasRecords
-    ? payments.reduce((sum, pay) => sum + (Number(pay.amount) || 0), 0)
-    : 25737;
-  const totalOutstandingDues = hasRecords
-    ? outlets.reduce((sum, o) => sum + (Number(o.outstandingBalance) || 0), 0)
-    : 233986.818;
+  const totalPaymentsReceived = payments.reduce((sum, pay) => sum + (Number(pay.amount) || 0), 0);
+  const totalOutstandingDues = outlets.reduce((sum, o) => sum + (Number(o.outstandingBalance) || 0), 0);
 
   // Vendor Claim Adjustments (Income)
-  const totalVendorAdjustments = hasRecords
-    ? adjustments.reduce((sum, adj) => sum + (Number(adj.amount) || 0), 0)
-    : 0;
+  const totalVendorAdjustments = adjustments.reduce((sum, adj) => sum + (Number(adj.amount) || 0), 0);
 
   // Net Profit & Margin
-  const netProfit = hasRecords
-    ? (grossMarginAmount + totalVendorAdjustments - totalExpensesOfMonth - totalSalaryPaidOfMonth)
-    : (27601.168 + totalVendorAdjustments);
-  const netMarginPct = hasRecords
-    ? (totalSalesAmount > 0 ? (netProfit / totalSalesAmount) * 100 : 0)
-    : 10.62;
+  const netProfit = grossMarginAmount + totalVendorAdjustments - totalExpensesOfMonth - totalSalaryPaidOfMonth;
+  const netMarginPct = totalSalesAmount > 0 ? (netProfit / totalSalesAmount) * 100 : 0;
 
-  // Bottom 4 Net Summary specific values matching screenshot
-  const displaySummarySales = hasRecords ? totalSalesAmount : 260018.818;
-  const displaySummaryCOGS = hasRecords ? totalPurchaseCostOfSoldGoods : 229107.65;
+  // Bottom 4 Net Summary specific values
+  const displaySummarySales = totalSalesAmount;
+  const displaySummaryCOGS = totalPurchaseCostOfSoldGoods;
 
   // Expense Submit
   const submitExpense = async (e) => {

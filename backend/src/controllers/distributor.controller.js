@@ -5,6 +5,7 @@ import { ApiError, asyncHandler } from '../utils/ApiError.js';
 import { getPagination, paginatedResponse } from '../utils/pagination.js';
 import { audit } from '../utils/audit.js';
 import { adToBs, getBsMonthRange } from '../utils/nepaliDate.js';
+import { runInTransaction } from '../utils/transaction.js';
 
 const getNotFoundMsg = (req) => (req.user?.role === 'STOCKIST' ? 'Outlet not found' : 'Distributor not found');
 const getDeactivatedMsg = (req) => (req.user?.role === 'STOCKIST' ? 'Outlet deactivated' : 'Distributor deactivated');
@@ -192,96 +193,95 @@ export const createInvoice = asyncHandler(async (req, res) => {
   const distributor = await Distributor.findOne({ _id: distributorId, company: companyId });
   if (!distributor) throw ApiError.notFound(getNotFoundMsg(req));
 
-  const session = await mongoose.startSession();
-  let invoice;
+  const invoice = await runInTransaction(async (session) => {
+    let totalAmount = 0;
+    const processedItems = [];
 
-  try {
-    await session.withTransaction(async () => {
-      let totalAmount = 0;
-      const processedItems = [];
+    for (const item of items) {
+      const amt = (Number(item.rate) || Number(item.price) || 0) * (Number(item.quantity) || 0);
+      totalAmount += amt;
 
-      for (const item of items) {
-        const amt = (Number(item.rate) || Number(item.price) || 0) * (Number(item.quantity) || 0);
-        totalAmount += amt;
+      // Deduct stock for each item using findOneAndUpdate to prevent race conditions and ensure atomicity
+      let query = Inventory.findOne({ productName: item.productName, company: companyId });
+      if (session) query = query.session(session);
+      const product = await query.select('+movements');
 
-        // Deduct stock for each item using findOneAndUpdate to prevent race conditions and ensure atomicity
-        const product = await Inventory.findOne({ productName: item.productName, company: companyId }).session(session).select('+movements');
-
-        if (product) {
-          if (product.quantity < Number(item.quantity)) {
-            throw ApiError.badRequest(`Insufficient stock for ${product.productName}. Available: ${product.quantity}`);
-          }
-
-          product.quantity -= Number(item.quantity);
-          product.movements.push({
-            type: 'OUT',
-            quantity: item.quantity,
-            note: `Invoice Entry (${req.user?.role === 'STOCKIST' ? 'Outlet' : 'Distributor'})`,
-            by: req.user._id
-          });
-          await product.save({ session });
+      if (product) {
+        if (product.quantity < Number(item.quantity)) {
+          throw ApiError.badRequest(`Insufficient stock for ${product.productName}. Available: ${product.quantity}`);
         }
 
-        processedItems.push({
-          product: product ? product._id : null,
-          productName: item.productName,
-          price: Number(item.rate) || Number(item.price) || 0,
-          quantity: Number(item.quantity),
-          amount: amt
+        product.quantity -= Number(item.quantity);
+        product.movements.push({
+          type: 'OUT',
+          quantity: item.quantity,
+          note: `Invoice Entry (${req.user?.role === 'STOCKIST' ? 'Outlet' : 'Distributor'})`,
+          by: req.user._id
         });
+        await product.save(session ? { session } : undefined);
       }
 
-      // Simple tax calculation for demo (13% VAT)
-      const vatAmount = totalAmount * 0.13;
-      const netTotal = totalAmount + vatAmount;
+      processedItems.push({
+        product: product ? product._id : null,
+        productName: item.productName,
+        price: Number(item.rate) || Number(item.price) || 0,
+        quantity: Number(item.quantity),
+        amount: amt
+      });
+    }
 
-      // SBXXXXX format logic - We do this inside the transaction to avoid gaps/duplicates
-      const lastInvoice = await SalesInvoice.findOne({ company: companyId, invoiceNumber: /^SB/ }).sort('-createdAt').session(session);
-      let nextNum = 1;
-      if (lastInvoice) {
-        const match = lastInvoice.invoiceNumber.match(/SB(\d+)/);
-        if (match) nextNum = parseInt(match[1]) + 1;
-      }
-      const invoiceNumber = `SB${String(nextNum).padStart(5, '0')}`;
+    // Simple tax calculation for demo (13% VAT)
+    const vatAmount = totalAmount * 0.13;
+    const netTotal = totalAmount + vatAmount;
 
-      [invoice] = await SalesInvoice.create([{
-        company: companyId,
-        staff: req.user._id,
-        invoiceNumber,
-        distributor: distributorId,
-        items: processedItems,
-        totalAmount,
-        taxableAmount: totalAmount,
-        vatPct: 13,
-        vatAmount,
-        netTotal,
-        paymentMethod: 'Credit',
-        saleDate: saleDate || new Date(),
-        dueDate,
-        remarks
-      }], { session });
+    // SBXXXXX format logic - We do this inside the transaction to avoid gaps/duplicates
+    let invoiceQuery = SalesInvoice.findOne({ company: companyId, invoiceNumber: /^SB/ }).sort('-createdAt');
+    if (session) invoiceQuery = invoiceQuery.session(session);
+    const lastInvoice = await invoiceQuery;
+    let nextNum = 1;
+    if (lastInvoice) {
+      const match = lastInvoice.invoiceNumber.match(/SB(\d+)/);
+      if (match) nextNum = parseInt(match[1]) + 1;
+    }
+    const invoiceNumber = `SB${String(nextNum).padStart(5, '0')}`;
 
-      // Update distributor outstanding
-      const updatedDistributor = await Distributor.findOneAndUpdate(
-        { _id: distributorId, company: companyId },
-        { $inc: { outstandingBalance: netTotal } },
-        { session, new: true }
-      );
+    const [createdInvoice] = await SalesInvoice.create([{
+      company: companyId,
+      staff: req.user._id,
+      invoiceNumber,
+      distributor: distributorId,
+      items: processedItems,
+      totalAmount,
+      taxableAmount: totalAmount,
+      vatPct: 13,
+      vatAmount,
+      netTotal,
+      paymentMethod: 'Credit',
+      saleDate: saleDate || new Date(),
+      dueDate,
+      remarks
+    }], session ? { session } : undefined);
 
-      if (!updatedDistributor) {
-         throw ApiError.notFound(getNotFoundMsg(req));
-      }
+    // Update distributor outstanding
+    const updatedDistributor = await Distributor.findOneAndUpdate(
+      { _id: distributorId, company: companyId },
+      { $inc: { outstandingBalance: netTotal } },
+      { ...(session && { session }), new: true }
+    );
 
-      if (req.idempotencyRecord) {
-        req.idempotencyRecord.status = 'COMPLETED';
-        req.idempotencyRecord.responseBody = { success: true, data: { invoice } };
-        req.idempotencyRecord.responseStatus = 201;
-        await req.idempotencyRecord.save({ session });
-      }
-    });
-  } finally {
-    session.endSession();
-  }
+    if (!updatedDistributor) {
+       throw ApiError.notFound(getNotFoundMsg(req));
+    }
+
+    if (req.idempotencyRecord) {
+      req.idempotencyRecord.status = 'COMPLETED';
+      req.idempotencyRecord.responseBody = { success: true, data: { invoice: createdInvoice } };
+      req.idempotencyRecord.responseStatus = 201;
+      await req.idempotencyRecord.save(session ? { session } : undefined);
+    }
+
+    return createdInvoice;
+  });
 
   audit({ req, action: 'CREATE_SALES_INVOICE', entity: 'SalesInvoice', entityId: invoice._id, company: companyId });
   res.status(201).json({ success: true, data: { invoice } });
@@ -311,42 +311,37 @@ export const recordPayment = asyncHandler(async (req, res) => {
     }
   }
 
-  const session = await mongoose.startSession();
-  let payment;
+  const payment = await runInTransaction(async (session) => {
+    const [createdPayment] = await Payment.create([{
+      company: req.companyId,
+      distributor: distributorId,
+      amount: Number(amount),
+      method,
+      remarks,
+      paymentDate: finalDate,
+      createdBy: req.user._id
+    }], session ? { session } : undefined);
 
-  try {
-    await session.withTransaction(async () => {
-      [payment] = await Payment.create([{
-        company: req.companyId,
-        distributor: distributorId,
-        amount: Number(amount),
-        method,
-        remarks,
-        paymentDate: finalDate,
-        createdBy: req.user._id
-      }], { session });
+    // Update distributor outstanding balance
+    const updatedDistributor = await Distributor.findOneAndUpdate(
+      { _id: distributorId, company: req.companyId },
+      { $inc: { outstandingBalance: -Number(amount) } },
+      { ...(session && { session }), new: true }
+    );
 
-      // Update distributor outstanding balance
-      const updatedDistributor = await Distributor.findOneAndUpdate(
-        { _id: distributorId, company: req.companyId },
-        { $inc: { outstandingBalance: -Number(amount) } },
-        { session, new: true }
-      );
+    if (!updatedDistributor) {
+      throw ApiError.notFound(getNotFoundMsg(req));
+    }
 
-      if (!updatedDistributor) {
-        throw ApiError.notFound(getNotFoundMsg(req));
-      }
+    if (req.idempotencyRecord) {
+      req.idempotencyRecord.status = 'COMPLETED';
+      req.idempotencyRecord.responseBody = { success: true, data: { payment: createdPayment } };
+      req.idempotencyRecord.responseStatus = 201;
+      await req.idempotencyRecord.save(session ? { session } : undefined);
+    }
 
-      if (req.idempotencyRecord) {
-        req.idempotencyRecord.status = 'COMPLETED';
-        req.idempotencyRecord.responseBody = { success: true, data: { payment } };
-        req.idempotencyRecord.responseStatus = 201;
-        await req.idempotencyRecord.save({ session });
-      }
-    });
-  } finally {
-    session.endSession();
-  }
+    return createdPayment;
+  });
 
   audit({ req, action: 'RECORD_PAYMENT', entity: 'Payment', entityId: payment._id, company: req.companyId });
   res.status(201).json({ success: true, data: { payment } });

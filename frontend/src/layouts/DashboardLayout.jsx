@@ -342,7 +342,7 @@ export default function DashboardLayout({ title, nav }) {
       {/* Floating Support Button for Users */}
       {user?.role !== 'SUPER_ADMIN' && (
         <Link
-          to={user?.role === 'COMPANY_OWNER' ? '/company/support' : user?.role === 'STOCKIST' ? '/stockist/support' : '/staff/support'}
+          to={user?.role === 'STOCKIST' || user?.role === 'COMPANY_OWNER' ? '/stockist/support' : '/staff/support'}
           className="fixed bottom-6 right-6 z-[1000] flex items-center gap-2 bg-[#2563eb] text-white px-5 py-2.5 rounded-full shadow-xl hover:bg-blue-700 transition-all font-semibold text-sm group"
         >
           <LifeBuoy className="h-5 w-5 group-hover:rotate-12 transition-transform" />

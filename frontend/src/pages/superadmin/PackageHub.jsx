@@ -1,10 +1,9 @@
 import { Link } from 'react-router-dom';
-import { Building2, Store, ChevronRight } from 'lucide-react';
+import { Store, ChevronRight } from 'lucide-react';
 import { Card, CardBody } from '@/components/ui';
 
 export default function PackageHub() {
   const options = [
-    { title: 'Company Package', desc: 'Create, edit, and delete subscription packages for registered companies', icon: Building2, to: 'company', color: 'text-blue-600 bg-blue-50' },
     { title: 'Stockist Package', desc: 'Create, edit, and delete subscription packages for registered stockists', icon: Store, to: 'stockist', color: 'text-emerald-600 bg-emerald-50' },
   ];
 

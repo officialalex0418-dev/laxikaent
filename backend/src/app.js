@@ -51,8 +51,9 @@ app.use(
         'https://localhost',
         'capacitor://localhost'
       ];
-      if (allowedOrigins.includes(origin) || !env.isProd) {
+      if (allowedOrigins.includes(origin) || origin.endsWith('.pages.dev') || !env.isProd) {
         return callback(null, true);
+      }
       }
       console.warn(`[CORS REJECTED] Origin: ${origin}`);
       return callback(new Error('CORS blocked'));

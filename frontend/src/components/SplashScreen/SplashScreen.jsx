@@ -55,8 +55,8 @@ export default function SplashScreen({ isAppReady, onFinished }) {
         <div className="splash-logo-shimmer" />
 
         <div className="splash-brand">
-          <h1 className="splash-name">{branding.appName || 'Laxika Enterprises'}</h1>
-          <p className="splash-tagline">{branding.tagline || 'Trading * Distribution * Growth'}</p>
+          <h1 className="splash-name">{(!branding.appName || branding.appName === 'Business Sarthi') ? 'Laxika Enterprises' : branding.appName}</h1>
+          <p className="splash-tagline">{(!branding.tagline || branding.tagline === 'Driving Business Forward') ? 'Trading * Distribution * Growth' : branding.tagline}</p>
         </div>
 
         {/* Subtle loading indicator to show something is happening in background */}

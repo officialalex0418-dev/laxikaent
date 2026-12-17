@@ -37,9 +37,12 @@ export function ThemeProvider({ children }) {
   useEffect(() => {
     api.get('/auth/settings').then(({ data }) => {
       if (data?.data?.branding) {
+        const b = data.data.branding;
         setBranding({
-          ...data.data.branding,
-          logoUrl: fixFileUrl(data.data.branding.logoUrl)
+          ...b,
+          appName: (!b.appName || b.appName === 'Business Sarthi') ? 'Laxika Enterprises' : b.appName,
+          tagline: (!b.tagline || b.tagline === 'Driving Business Forward') ? 'Trading * Distribution * Growth' : b.tagline,
+          logoUrl: fixFileUrl(b.logoUrl)
         });
       }
     }).catch((err) => {

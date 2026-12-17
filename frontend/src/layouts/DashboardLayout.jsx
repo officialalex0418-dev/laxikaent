@@ -218,9 +218,11 @@ export default function DashboardLayout({ title, nav }) {
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold leading-tight truncate text-slate-900 dark:text-white">Laxika Enterprises</p>
+              <p className="text-sm font-bold leading-tight truncate text-slate-900 dark:text-white">
+                {(!branding.appName || branding.appName === 'Business Sarthi') ? 'Laxika Enterprises' : branding.appName}
+              </p>
               <p className="text-[10px] font-medium tracking-wide text-slate-400 truncate">
-                {branding.tagline || t('Trading * Distribution * Growth', language)}
+                {(!branding.tagline || branding.tagline === 'Driving Business Forward') ? 'Trading * Distribution * Growth' : branding.tagline}
               </p>
             </div>
           </div>

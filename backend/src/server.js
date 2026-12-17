@@ -6,10 +6,29 @@ import { initSocket } from './sockets/index.js';
 import { startCronJobs } from './services/cron.service.js';
 import { logger } from './utils/logger.js';
 
+import { Setting } from './models/index.js';
+
 async function main() {
   try {
     await connectDB();
     logger.info('Connected to MongoDB');
+
+    // Auto-migrate platform branding settings in MongoDB Atlas
+    try {
+      await Setting.updateOne(
+        { scope: 'PLATFORM' },
+        {
+          $set: {
+            'branding.appName': 'Laxika Enterprises',
+            'branding.tagline': 'Trading * Distribution * Growth'
+          }
+        },
+        { upsert: true }
+      );
+      logger.info('Platform branding auto-updated to Laxika Enterprises');
+    } catch (settingErr) {
+      logger.warn('Failed to auto-update platform settings:', settingErr.message);
+    }
 
     const server = http.createServer(app);
     initSocket(server);

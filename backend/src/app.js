@@ -39,6 +39,9 @@ app.use(
       if (!origin) return callback(null, true);
       const allowedOrigins = [
         env.clientUrl,
+        'https://app.laxikaenterprises.com.np',
+        'https://laxikaenterprises.com.np',
+        'https://www.laxikaenterprises.com.np',
         'https://app.businesssarthi.com',
         'https://businesssarthi.com',
         'https://www.businesssarthi.com',
@@ -53,7 +56,11 @@ app.use(
       ];
       if (
         allowedOrigins.includes(origin) ||
-        (typeof origin === 'string' && (origin.endsWith('.pages.dev') || origin.endsWith('.workers.dev'))) ||
+        (typeof origin === 'string' && (
+          origin.endsWith('.pages.dev') ||
+          origin.endsWith('.workers.dev') ||
+          origin.endsWith('.laxikaenterprises.com.np')
+        )) ||
         !env.isProd
       ) {
         return callback(null, true);

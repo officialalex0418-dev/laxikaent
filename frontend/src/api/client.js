@@ -3,10 +3,10 @@ import { Filesystem, Directory } from '@capacitor/filesystem';
 import { FileOpener } from '@capacitor-community/file-opener';
 import { Capacitor } from '@capacitor/core';
 
-let rawBaseURL = import.meta.env.VITE_API_URL || 'https://api.bussinesssarthi.com';
+let rawBaseURL = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || '';
 
-// Safety for mobile: If running on native and URL is localhost, force production API
-if (Capacitor.isNativePlatform() && (rawBaseURL.includes('localhost') || rawBaseURL.includes('127.0.0.1') || !rawBaseURL)) {
+// Safety for mobile: If running on native and URL is localhost or empty, force production API
+if (!rawBaseURL || (Capacitor.isNativePlatform() && (rawBaseURL.includes('localhost') || rawBaseURL.includes('127.0.0.1')))) {
   rawBaseURL = 'https://api.bussinesssarthi.com';
 }
 
@@ -14,9 +14,12 @@ if (rawBaseURL && !rawBaseURL.startsWith('http')) {
   rawBaseURL = `https://${rawBaseURL}`;
 }
 
-export const getSocketBaseURL = () => rawBaseURL.replace(/\/$/, '');
+// Normalize root URL by stripping trailing slashes and trailing /api or /api/v1
+const cleanRoot = rawBaseURL.replace(/\/api(\/v1)?\/?$/i, '').replace(/\/$/, '');
 
-const baseURL = `${getSocketBaseURL()}/api/v1`;
+export const getSocketBaseURL = () => cleanRoot;
+
+const baseURL = `${cleanRoot}/api/v1`;
 
 export const api = axios.create({
   baseURL,

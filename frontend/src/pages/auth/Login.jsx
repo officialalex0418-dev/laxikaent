@@ -6,6 +6,8 @@ import { useTheme } from '@/context/ThemeContext';
 import { Button, Input, Card } from '@/components/ui';
 import { ROLE_HOME, getRoleHome } from '@/lib/utils';
 
+import { getSocketBaseURL } from '@/api/client';
+
 export default function Login() {
   const { login } = useAuth();
   const { branding } = useTheme();
@@ -31,7 +33,8 @@ export default function Login() {
       } else if (msg.includes('device') || msg.includes('primary')) {
         setError(err.response?.data?.message || 'Login restricted to your primary device.');
       } else if (err.code === 'ERR_NETWORK') {
-        setError('Unable to reach the server. Please check your internet connection and try again.');
+        const targetUrl = getSocketBaseURL();
+        setError(`Unable to reach backend server at (${targetUrl || 'unknown'}). Please check if server is live.`);
       } else {
         setError(`Error: ${err.response?.data?.message || err.message || 'Something went wrong'}`);
       }

@@ -3,7 +3,7 @@ import { Filesystem, Directory } from '@capacitor/filesystem';
 import { FileOpener } from '@capacitor-community/file-opener';
 import { Capacitor } from '@capacitor/core';
 
-let rawBaseURL = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || '';
+let rawBaseURL = (typeof window !== 'undefined' && localStorage.getItem('BS_API_URL')) || import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || '';
 
 // Safety for mobile: If running on native and URL is localhost or empty, force production API
 if (!rawBaseURL || (Capacitor.isNativePlatform() && (rawBaseURL.includes('localhost') || rawBaseURL.includes('127.0.0.1')))) {

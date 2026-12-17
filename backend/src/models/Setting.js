@@ -15,7 +15,7 @@ const settingSchema = new mongoose.Schema(
     branding: {
       appName: { type: String, default: 'Laxika Enterprises' },
       logoUrl: String,
-      tagline: { type: String, default: 'Driving Business Forward' },
+      tagline: { type: String, default: 'Trading * Distribution * Growth' },
       primaryColor: { type: String, default: '#2563eb' },
     },
     security: {

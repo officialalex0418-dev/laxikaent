@@ -11,7 +11,7 @@ export function ThemeProvider({ children }) {
   const [branding, setBranding] = useState({
     appName: 'Laxika Enterprises',
     logoUrl: '/icon.jpg',
-    tagline: 'Driving Business Forward'
+    tagline: 'Trading * Distribution * Growth'
   });
 
   useEffect(() => {

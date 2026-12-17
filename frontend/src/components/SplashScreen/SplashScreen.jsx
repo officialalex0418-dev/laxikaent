@@ -47,7 +47,7 @@ export default function SplashScreen({ isAppReady, onFinished }) {
         {/* The Animated Logo */}
         <img
           src="/icon.jpg"
-          alt={branding.appName || 'BusinessSarthi'}
+          alt={branding.appName || 'Laxika Enterprises'}
           className="splash-logo"
         />
 
@@ -55,8 +55,8 @@ export default function SplashScreen({ isAppReady, onFinished }) {
         <div className="splash-logo-shimmer" />
 
         <div className="splash-brand">
-          <h1 className="splash-name">{branding.appName || 'BusinessSarthi'}</h1>
-          <p className="splash-tagline">Driving Business Forward</p>
+          <h1 className="splash-name">{branding.appName || 'Laxika Enterprises'}</h1>
+          <p className="splash-tagline">{branding.tagline || 'Trading * Distribution * Growth'}</p>
         </div>
 
         {/* Subtle loading indicator to show something is happening in background */}

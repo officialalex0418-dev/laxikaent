@@ -9,7 +9,7 @@ export const InvoicePreview = forwardRef(({ invoice, company, distributor, dateF
   const appBranding = settings?.branding || {
     appName: 'Laxika Enterprises',
     logoUrl: '/icon.jpg',
-    tagline: 'Driving Business Forward'
+    tagline: 'Trading * Distribution * Growth'
   };
 
   const timesFont = { fontFamily: '"Times New Roman", Times, serif' };
@@ -174,7 +174,7 @@ export const InvoicePreview = forwardRef(({ invoice, company, distributor, dateF
             </div>
             <div className="leading-tight">
               <p className="text-[11px] uppercase tracking-tight">{appBranding.appName}</p>
-              <p className="text-[7px] font-medium italic opacity-90">{appBranding.tagline || 'Driving Business Forward'}</p>
+              <p className="text-[7px] font-medium italic opacity-90">{appBranding.tagline || 'Trading * Distribution * Growth'}</p>
             </div>
           </div>
 

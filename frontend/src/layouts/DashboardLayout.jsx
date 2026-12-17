@@ -220,7 +220,7 @@ export default function DashboardLayout({ title, nav }) {
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold leading-tight truncate text-slate-900 dark:text-white">Laxika Enterprises</p>
               <p className="text-[10px] font-medium tracking-wide text-slate-400 truncate">
-                {t('Driving Business Forward', language)}
+                {branding.tagline || t('Trading * Distribution * Growth', language)}
               </p>
             </div>
           </div>

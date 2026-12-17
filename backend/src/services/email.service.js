@@ -6,7 +6,7 @@ let transporter = null;
 let globalBranding = {
   appName: 'Laxika Enterprises',
   logoUrl: '',
-  tagline: 'Driving Business Forward'
+  tagline: 'Trading * Distribution * Growth'
 };
 
 async function loadBranding() {

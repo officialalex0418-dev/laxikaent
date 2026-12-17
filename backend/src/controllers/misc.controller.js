@@ -56,7 +56,7 @@ export const getPublicSettings = asyncHandler(async (req, res) => {
     branding: settings?.branding || {
       appName: 'Laxika Enterprises',
       logoUrl: '/logo.png',
-      tagline: 'Driving Business Forward'
+      tagline: 'Trading * Distribution * Growth'
     }
   };
   companyCache.set('public_settings', data, 3600); // 1 hour cache

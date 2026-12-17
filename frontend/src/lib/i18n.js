@@ -14,7 +14,7 @@ const translations = {
     'Distributors': 'वितरकहरू',
     'Reports': 'रिपोर्टहरू',
     'Logout': 'लगआउट',
-    'Driving Business Forward': 'व्यापार अगाडि बढाउँदै',
+    'Trading * Distribution * Growth': 'व्यापार * वितरण * प्रगति',
     'Location tracking active': 'स्थान ट्र्याकिङ सक्रिय छ',
     'Check In': 'चेक इन',
     'Check Out': 'चेक आउट',

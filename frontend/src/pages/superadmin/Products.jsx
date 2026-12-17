@@ -72,7 +72,7 @@ export default function Products() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
            <h1 className="text-2xl font-bold">RCS Products</h1>
-           <p className="text-sm text-slate-500">Manage products displayed in the Business Sarthi website footer.</p>
+           <p className="text-sm text-slate-500">Manage products displayed in the Laxika Enterprises website footer.</p>
         </div>
         <Button onClick={() => { setEditing(null); setForm(emptyForm); setModal(true); }}>
           <Plus className="h-4 w-4" /> Add Product

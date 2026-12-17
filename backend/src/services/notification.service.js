@@ -133,7 +133,7 @@ export async function sendPushNotification(userId, { title, message, type, link,
     if (isFirebaseInitialized) {
       // Sanitize data dictionary so every value is string (FCM requirement)
       const sanitizedData = {
-        title: String(title || 'Business Sarthi'),
+        title: String(title || 'Laxika Enterprises'),
         message: String(message || ''),
         type: String(type || ''),
         link: String(link || ''),
@@ -150,7 +150,7 @@ export async function sendPushNotification(userId, { title, message, type, link,
       const response = await admin.messaging().send({
         token: user.fcmToken,
         notification: {
-          title: title || 'Business Sarthi',
+          title: title || 'Laxika Enterprises',
           body: message || ''
         },
         data: sanitizedData,

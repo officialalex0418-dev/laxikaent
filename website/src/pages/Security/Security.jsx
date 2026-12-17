@@ -88,7 +88,7 @@ export default function Security() {
                   <p className="text-primary-400 font-black uppercase tracking-[0.4em] text-xs mb-6">Logical Isolation</p>
                   <h2 className="text-4xl font-black sm:text-7xl mb-10 leading-[0.9] tracking-tighter">Your Data. Isolated & <span className="text-primary-500 italic">Protected.</span></h2>
                   <p className="text-slate-400 text-xl mb-12 leading-relaxed font-medium">
-                     Unlike generic platforms, Business Sarthi provides a dedicated
+                     Unlike generic platforms, Laxika Enterprises provides a dedicated
                      logical environment for every organization. This means your
                      employees, sales data, and financial records are strictly
                      isolated and protected at the database layer.

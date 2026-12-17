@@ -32,7 +32,7 @@ export const createInquiry = asyncHandler(async (req, res) => {
 
   res.status(201).json({
     success: true,
-    message: 'Thank you for contacting Business Sarthi. Your inquiry has been received.'
+    message: 'Thank you for contacting Laxika Enterprises. Your inquiry has been received.'
   });
 });
 

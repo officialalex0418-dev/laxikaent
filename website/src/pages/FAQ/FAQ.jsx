@@ -6,8 +6,8 @@ import ThreeDCard from '../../components/common/ThreeDCard';
 
 const faqs = [
   {
-    q: 'What is Business Sarthi?',
-    a: 'Business Sarthi is an all-in-one business management and workforce intelligence platform designed to help companies digitalize their people, sales, and operations in one connected environment.',
+    q: 'What is Laxika Enterprises?',
+    a: 'Laxika Enterprises is an all-in-one business management and workforce intelligence platform designed to help companies digitalize their people, sales, and operations in one connected environment.',
     icon: Globe
   },
   {
@@ -17,7 +17,7 @@ const faqs = [
   },
   {
     q: 'Does it support GPS tracking?',
-    a: 'Yes, Business Sarthi features a robust real-time GPS tracking system for field staff, including route playback, movement analysis, and geofenced attendance.',
+    a: 'Yes, Laxika Enterprises features a robust real-time GPS tracking system for field staff, including route playback, movement analysis, and geofenced attendance.',
     icon: Zap
   },
   {
@@ -51,7 +51,7 @@ export default function FAQ() {
             Frequently Asked <br /><span className="text-primary-600 italic">Questions.</span>
           </h1>
           <p className="lead max-w-2xl mx-auto">
-            Everything you need to know about Business Sarthi and how it can help your organization scale.
+            Everything you need to know about Laxika Enterprises and how it can help your organization scale.
           </p>
         </div>
       </section>

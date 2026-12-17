@@ -44,7 +44,7 @@ export default function About() {
             Empowering businesses <br />through <span className="text-primary-600 italic border-b-8 border-primary-50/50 pb-2">intelligence.</span>
           </h1>
           <p className="lead max-w-3xl mx-auto font-medium text-slate-500 italic">
-            "Business Sarthi was founded to bridge the gap between traditional <br className="hidden md:block" /> management and modern digital intelligence."
+            "Laxika Enterprises was founded to bridge the gap between traditional <br className="hidden md:block" /> management and modern digital intelligence."
           </p>
         </div>
       </section>
@@ -61,7 +61,7 @@ export default function About() {
                   repetitive manual tasks and fighting with spreadsheets.
                 </p>
                 <p>
-                  Business Sarthi provides a unified platform that connects every part of your
+                  Laxika Enterprises provides a unified platform that connects every part of your
                   organization — from field staff tracking to payroll management — giving you the
                   visibility and control you need to succeed in a data-driven world.
                 </p>
@@ -98,7 +98,7 @@ export default function About() {
         <div className="absolute inset-0 bg-grid opacity-[0.03]" />
 
         <div className="section-container relative z-10">
-           <h2 className="text-4xl font-black text-center mb-32 sm:text-7xl tracking-tighter uppercase italic">Why Business Sarthi?</h2>
+           <h2 className="text-4xl font-black text-center mb-32 sm:text-7xl tracking-tighter uppercase italic">Why Laxika Enterprises?</h2>
            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-10">
              {values.map(v => (
                <ThreeDCard key={v.title} intensity={15} className="h-full">

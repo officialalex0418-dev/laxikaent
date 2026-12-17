@@ -51,7 +51,7 @@ export default function Solutions() {
             Built For <br /><span className="text-primary-600 italic">How You Work.</span>
           </h1>
           <p className="lead max-w-3xl mx-auto text-slate-500 font-medium">
-            Business Sarthi provides tailored modules designed to solve the unique operational
+            Laxika Enterprises provides tailored modules designed to solve the unique operational
             challenges of modern organizations.
           </p>
         </div>
@@ -84,7 +84,7 @@ export default function Solutions() {
          <div className="section-container text-center max-w-4xl relative z-10">
             <h2 className="text-4xl font-black sm:text-7xl mb-10 tracking-tighter uppercase">Unified Business Intelligence.</h2>
             <p className="text-slate-400 text-xl mb-12 leading-relaxed font-medium">
-               No more disconnected silos. Business Sarthi brings your entire business
+               No more disconnected silos. Laxika Enterprises brings your entire business
                ecosystem into one secure, real-time platform.
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-6">

@@ -3,7 +3,7 @@ import { Check } from 'lucide-react';
 const showcases = [
   {
     title: 'Advanced Workforce Management',
-    desc: 'Manage your entire team from one place. From basic profiles to complex hierarchy and role-based access control, Business Sarthi gives you total control.',
+    desc: 'Manage your entire team from one place. From basic profiles to complex hierarchy and role-based access control, Laxika Enterprises gives you total control.',
     points: ['Employee profile management', 'Department-wise organization', 'Role-based permissions'],
     image: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&q=80&w=2070',
     reverse: false,

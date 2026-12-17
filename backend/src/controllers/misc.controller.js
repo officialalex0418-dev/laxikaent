@@ -54,7 +54,7 @@ export const getPublicSettings = asyncHandler(async (req, res) => {
   const settings = await Setting.findOne({ scope: 'PLATFORM' }).select('branding').lean();
   const data = {
     branding: settings?.branding || {
-      appName: 'Business Sarthi',
+      appName: 'Laxika Enterprises',
       logoUrl: '/logo.png',
       tagline: 'Driving Business Forward'
     }

@@ -18,7 +18,7 @@ async function main() {
     startCronJobs();
 
     server.listen(env.port, '0.0.0.0', () => {
-      logger.info(`🚀 Business Sarthi API running on port ${env.port} (${env.nodeEnv})`);
+      logger.info(`🚀 Laxika Enterprises API running on port ${env.port} (${env.nodeEnv})`);
     });
 
     // Graceful shutdown

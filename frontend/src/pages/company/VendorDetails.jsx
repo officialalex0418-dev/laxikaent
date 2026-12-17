@@ -135,7 +135,7 @@ function VendorDetailsInner() {
         <body>
           <div class="header">
             ${companyLogo ? `<img src="${companyLogo}" style="max-height: 80px;" /><br/>` : ''}
-            <div class="company-name">${user?.company?.name || 'Business Sarthi'}</div>
+            <div class="company-name">${user?.company?.name || 'Laxika Enterprises'}</div>
             <div>${user?.company?.address || ''} | PAN: ${user?.company?.panVat || '—'}</div>
           </div>
 

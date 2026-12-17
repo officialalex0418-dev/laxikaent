@@ -7,7 +7,7 @@ export const InvoicePreview = forwardRef(({ invoice, company, distributor, dateF
   if (!invoice || !company) return null;
 
   const appBranding = settings?.branding || {
-    appName: 'Business Sarthi',
+    appName: 'Laxika Enterprises',
     logoUrl: '/icon.jpg',
     tagline: 'Driving Business Forward'
   };

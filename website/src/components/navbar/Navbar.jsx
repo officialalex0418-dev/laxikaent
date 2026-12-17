@@ -190,7 +190,7 @@ export default function Navbar() {
         <div className="mt-auto pb-20 flex flex-col gap-6">
           <a href={siteConfig.links.register} className="w-full py-8 rounded-[2rem] bg-primary-600 text-center font-black uppercase tracking-[0.4em] text-white shadow-2xl shadow-primary-200 text-xl">Get Started Now</a>
           <div className="flex justify-between items-center px-4">
-             <span className="text-[10px] font-black uppercase tracking-[0.5em] text-slate-400">© 2026 Business Sarthi</span>
+             <span className="text-[10px] font-black uppercase tracking-[0.5em] text-slate-400">© 2026 Laxika Enterprises</span>
              <a href={siteConfig.links.login} className="text-sm font-black uppercase tracking-[0.4em] text-slate-900">Login →</a>
           </div>
         </div>

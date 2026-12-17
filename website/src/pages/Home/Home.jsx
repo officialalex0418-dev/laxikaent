@@ -92,7 +92,7 @@ export default function Home() {
               <span className="text-gradient">Fully Optimized.</span>
             </h1>
             <p className="text-xl md:text-2xl text-slate-500 font-medium mb-12 leading-relaxed">
-              Business Sarthi is the cloud-native engine for tracking attendance, location, and operations. Move beyond spreadsheets to a connected SaaS ecosystem.
+              Laxika Enterprises is the cloud-native engine for tracking attendance, location, and operations. Move beyond spreadsheets to a connected SaaS ecosystem.
             </p>
             <div className="flex flex-col sm:flex-row gap-6">
                <a href={siteConfig.links.register} className="btn btn-primary px-10 py-5 text-sm">

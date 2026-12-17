@@ -127,7 +127,7 @@ export default function DistributorDetails() {
                  <div style="width: 80px; height: 80px; background: #fff; border-radius: 50%; overflow: hidden; border: 2px solid #fff;">
                    ${companyLogo ? `<img src="${companyLogo}" style="width: 100%; height: 100%; object-fit: contain;" />` : ''}
                  </div>
-                 <div class="company-title">${user?.company?.name || 'Business Sarthi'}</div>
+                 <div class="company-title">${user?.company?.name || 'Laxika Enterprises'}</div>
                </div>
                <div class="header-meta">
                  <span>Address: ${user?.company?.address || '—'}</span>
@@ -172,7 +172,7 @@ export default function DistributorDetails() {
                    <img src="/icon.jpg" style="width: 80%; height: 80%; object-fit: contain;" onerror="this.style.display='none'"/>
                 </div>
                 <div style="line-height: 1.1">
-                  <div style="font-size: 12px; text-transform: uppercase;">Business Sarthi</div>
+                  <div style="font-size: 12px; text-transform: uppercase;">Laxika Enterprises</div>
                   <div style="font-size: 8px; font-weight: normal; font-style: italic; opacity: 0.9;">Driving Business Forward</div>
                 </div>
               </div>
@@ -205,7 +205,7 @@ export default function DistributorDetails() {
     const csvRows = [];
 
     // Header Branding & Info
-    csvRows.push(`"BUSINESS SARTHI - PROFESSIONAL REPORT"`);
+    csvRows.push(`"LAXIKA ENTERPRISES - PROFESSIONAL REPORT"`);
     csvRows.push(`"Company:",${JSON.stringify(user?.company?.name || '')}`);
     csvRows.push(`"Address:",${JSON.stringify(user?.company?.address || '')}`);
     csvRows.push("");
@@ -230,7 +230,7 @@ export default function DistributorDetails() {
 
     csvRows.push("");
     csvRows.push(`"--- END OF REPORT ---"`);
-    csvRows.push(`"Powered by Business Sarthi"`);
+    csvRows.push(`"Powered by Laxika Enterprises"`);
 
     const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
     const url = window.URL.createObjectURL(blob);

@@ -271,7 +271,7 @@ export function useLocationTracker(enabled = true) {
           await BackgroundGeolocation.addWatcher(
             {
               id: 'bs_watcher',
-              backgroundTitle: 'Business Sarthi Tracking',
+              backgroundTitle: 'Laxika Enterprises Tracking',
               backgroundMessage: 'Shift active. Tracking for route and heatmap...',
               requestPermissions: true,
               stale: false,

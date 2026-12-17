@@ -11,7 +11,7 @@ const oid = (id) => new mongoose.Types.ObjectId(id);
 async function getBranding() {
   const s = await Setting.findOne({ scope: 'PLATFORM' }).lean();
   return {
-    appName: s?.branding?.appName || 'Business Sarthi',
+    appName: s?.branding?.appName || 'Laxika Enterprises',
     appLogo: s?.branding?.logoUrl,
   };
 }
@@ -301,7 +301,7 @@ export const employeeSummaryPdf = asyncHandler(async (req, res) => {
   sendPdf(res, {
     filename: `employee-${staff.name.replace(/\s+/g, '-')}`,
     title: `Employee Summary — ${staff.name}`,
-    subtitle: `${staff.position || 'Staff'} · ${staff.company?.name || 'Business Sarthi'}`,
+    subtitle: `${staff.position || 'Staff'} · ${staff.company?.name || 'Laxika Enterprises'}`,
     company: { ...staff.company, ...branding },
     sections: [
       {

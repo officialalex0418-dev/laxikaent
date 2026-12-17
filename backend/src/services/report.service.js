@@ -2,7 +2,7 @@ import ExcelJS from 'exceljs';
 import PDFDocument from 'pdfkit';
 import { Setting } from '../models/index.js';
 
-let APP_NAME = 'Business Sarthi';
+let APP_NAME = 'Laxika Enterprises';
 
 function imageBuffer(source) {
   if (!source || typeof source !== 'string') return null;
@@ -137,7 +137,7 @@ export function sendPdf(res, { filename, title, subtitle, sections = [], company
   doc.text('PREPARED BY', 40, footerY + 8, { width: 140, align: 'center' });
   doc.text('AUTHORIZED SIGNATORY', doc.page.width - 180, footerY + 8, { width: 140, align: 'center' });
 
-  doc.fontSize(8).fill('#94a3b8').text('Generated automatically by Business Sarthi ERP System', 0, doc.page.height - 30, { align: 'center', width: doc.page.width });
+  doc.fontSize(8).fill('#94a3b8').text('Generated automatically by Laxika Enterprises ERP System', 0, doc.page.height - 30, { align: 'center', width: doc.page.width });
 
   doc.end();
 }

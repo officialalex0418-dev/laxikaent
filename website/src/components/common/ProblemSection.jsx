@@ -22,7 +22,7 @@ export default function ProblemSection() {
             </h2>
             <p className="lead mb-10">
               Legacy systems and disconnected tools create operational blind spots.
-              Business Sarthi provides the clarity you need to move from management to leadership.
+              Laxika Enterprises provides the clarity you need to move from management to leadership.
             </p>
             <div className="grid sm:grid-cols-2 gap-x-8 gap-y-4">
               {problems.map((problem) => (
@@ -50,7 +50,7 @@ export default function ProblemSection() {
                       </h3>
                       <p className="text-slate-400 font-medium">
                          Replace manual friction with automated growth.
-                         Business Sarthi scales with your ambition.
+                         Laxika Enterprises scales with your ambition.
                       </p>
                       <button className="text-sm font-black uppercase tracking-widest text-primary-400 border-b-2 border-primary-400/20 pb-1 hover:border-primary-400 transition-all">
                          See the solution →

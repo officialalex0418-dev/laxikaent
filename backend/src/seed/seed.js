@@ -53,7 +53,7 @@ export async function seedData(forceClean = true) {
 
     // ---- Super Admins ----
     await upsertUser('admin@businesssarthi.com', {
-      name: 'Business Sarthi Super Admin',
+      name: 'Laxika Enterprises Super Admin',
       password: 'SuperAdmin@123',
       role: 'SUPER_ADMIN',
       isEmailVerified: true,
@@ -73,7 +73,7 @@ export async function seedData(forceClean = true) {
     let stockist = await Stockist.findOne({ email: 'stockist@businesssarthi.com' });
     if (!stockist) {
       stockist = new Stockist({
-        name: 'Business Sarthi Stockist',
+        name: 'Laxika Enterprises Stockist',
         email: 'stockist@businesssarthi.com',
         phone: '9800000000',
         address: 'Kathmandu, Nepal',
@@ -85,7 +85,7 @@ export async function seedData(forceClean = true) {
     }
 
     const stockistUser = await upsertUser('stockist@businesssarthi.com', {
-      name: 'Business Sarthi Stockist',
+      name: 'Laxika Enterprises Stockist',
       password: 'Stockist@123',
       role: 'STOCKIST',
       stockist: stockist._id,

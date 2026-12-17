@@ -29,7 +29,7 @@ export default function Features() {
         <PremiumFeature
           subtitle="Workforce & People"
           title="Digitalize your entire human operation."
-          desc="Connect your team from office to field. Business Sarthi provides biometric-grade GPS attendance tracking, automated payroll, and intelligent performance monitoring."
+          desc="Connect your team from office to field. Laxika Enterprises provides biometric-grade GPS attendance tracking, automated payroll, and intelligent performance monitoring."
           points={['Live GPS Movement Tracking', 'Geofenced Check-ins', 'Automated Salary Slips', 'Leave & Attendance History']}
           image="https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&q=80&w=2070"
           reverse={false}

@@ -32,7 +32,7 @@ export default function Hero() {
             </h1>
 
             <p className="lead max-w-3xl mx-auto mb-16 text-slate-500 font-medium lg:text-3xl tracking-tight">
-              Business Sarthi is the unified operating system for modern organizations.
+              Laxika Enterprises is the unified operating system for modern organizations.
               Manage people, sales, and operations in one secure, real-time environment.
             </p>
 

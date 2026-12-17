@@ -26,7 +26,7 @@ export default function HowItWorks() {
     <section className="py-24 bg-slate-900 text-white">
       <div className="section-container">
         <div className="text-center max-w-3xl mx-auto mb-16">
-          <h2 className="text-3xl font-extrabold sm:text-4xl mb-4">How Business Sarthi Works</h2>
+          <h2 className="text-3xl font-extrabold sm:text-4xl mb-4">How Laxika Enterprises Works</h2>
           <p className="text-slate-400 text-lg">
             A simple, streamlined process to digitalize your business management.
           </p>

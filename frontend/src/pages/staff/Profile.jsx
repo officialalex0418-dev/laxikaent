@@ -46,7 +46,7 @@ export default function StaffProfile() {
           await navigator.credentials.create({
             publicKey: {
               challenge,
-              rp: { name: "Business Sarthi" },
+              rp: { name: "Laxika Enterprises" },
               user: { id: Uint8Array.from(user._id || 'user', c => c.charCodeAt(0)), name: user.email, displayName: user.name },
               pubKeyCredParams: [{ alg: -7, type: "public-key" }, { alg: -257, type: "public-key" }],
               authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" },

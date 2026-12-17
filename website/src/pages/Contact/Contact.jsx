@@ -102,7 +102,7 @@ export default function Contact() {
                 <div className="p-12 rounded-[4rem] bg-slate-900 text-white relative overflow-hidden shadow-2xl group border border-white/5">
                    <div className="absolute top-0 right-0 w-48 h-48 bg-primary-600/20 rounded-full blur-[80px]" />
                    <h4 className="text-3xl font-black mb-6 italic text-primary-400 tracking-tighter uppercase">Request a Demo</h4>
-                   <p className="text-slate-400 text-lg font-medium mb-10 leading-relaxed">Want to see Business Sarthi in action? Our experts can provide a personalized walkthrough of our modules.</p>
+                   <p className="text-slate-400 text-lg font-medium mb-10 leading-relaxed">Want to see Laxika Enterprises in action? Our experts can provide a personalized walkthrough of our modules.</p>
                    <a href={siteConfig.links.register} className="inline-flex items-center gap-4 text-xs font-black uppercase tracking-[0.3em] text-white border-b-2 border-primary-500 pb-2 hover:gap-6 transition-all">Schedule Now →</a>
                 </div>
               </ThreeDCard>

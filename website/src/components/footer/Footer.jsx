@@ -234,7 +234,7 @@ export default function Footer() {
         <div className="pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-6 text-center md:text-left">
           <div className="space-y-1">
              <p className="text-[10px] font-black text-slate-600 uppercase tracking-widest leading-none">
-               © {new Date().getFullYear()} Business Sarthi. Proudly built with ♥ in Nepal.
+               © {new Date().getFullYear()} Laxika Enterprises. Proudly built with ♥ in Nepal.
              </p>
              <p className="text-[9px] font-black text-slate-800 uppercase tracking-[0.4em] leading-none pt-1">
                AN RCS TECHNOLOGY ECOSYSTEM

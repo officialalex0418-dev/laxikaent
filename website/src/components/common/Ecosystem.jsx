@@ -32,7 +32,7 @@ export default function Ecosystem() {
               A Connected <span className="text-primary-500 italic">Ecosystem.</span>
            </h2>
            <p className="text-slate-400 text-xl font-medium max-w-2xl mx-auto leading-relaxed">
-              Business Sarthi isn't just a tool. It's the central nervous system
+              Laxika Enterprises isn't just a tool. It's the central nervous system
               of your entire organization, synchronizing every touchpoint in real-time.
            </p>
         </div>

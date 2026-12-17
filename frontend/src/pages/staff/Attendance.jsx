@@ -262,7 +262,7 @@ export default function StaffAttendance() {
       {outdoorOnWeb && (
         <div className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800 flex items-center gap-2">
           <AlertCircle className="h-5 w-5 shrink-0 text-amber-500" />
-          <p><b>Outdoor Staff:</b> Attendance is restricted to the mobile application. Please use the Business Sarthi APK to check in/out.</p>
+          <p><b>Outdoor Staff:</b> Attendance is restricted to the mobile application. Please use the Laxika Enterprises mobile app to check in/out.</p>
         </div>
       )}
 

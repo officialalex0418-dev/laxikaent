@@ -21,7 +21,7 @@ export const getSocketBaseURL = () => cleanRoot;
 
 const baseURL = `${cleanRoot}/api/v1`;
 
-console.log('[Business Sarthi API] Configured baseURL:', baseURL);
+console.log('[Laxika Enterprises API] Configured baseURL:', baseURL);
 
 export const api = axios.create({
   baseURL,

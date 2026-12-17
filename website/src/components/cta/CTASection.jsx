@@ -26,7 +26,7 @@ export default function CTASection() {
 
                  <p className="text-slate-400 text-xl lg:text-3xl font-medium max-w-3xl mx-auto leading-relaxed">
                     Stop fighting spreadsheets. Start leading with intelligence.
-                    Deploy Business Sarthi across your organization today.
+                    Deploy Laxika Enterprises across your organization today.
                  </p>
 
                  <div className="flex flex-col sm:flex-row items-center justify-center gap-8 pt-8">

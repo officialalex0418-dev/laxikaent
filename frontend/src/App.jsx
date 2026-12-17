@@ -262,7 +262,7 @@ export default function App() {
             await Promise.all([
               PushNotifications.createChannel({
                 id: 'bs_alerts',
-                name: 'Business Sarthi Alerts',
+                name: 'Laxika Enterprises Alerts',
                 description: 'Critical business notifications & chat messages',
                 importance: 5,
                 visibility: 1,
@@ -300,7 +300,7 @@ export default function App() {
           await PushNotifications.addListener('pushNotificationReceived', async notification => {
             console.log('Push notification received in foreground:', notification);
             try {
-              const notifTitle = notification.title || notification.data?.title || 'Business Sarthi';
+              const notifTitle = notification.title || notification.data?.title || 'Laxika Enterprises';
               const notifBody = notification.body || notification.data?.message || notification.data?.body || 'New notification';
               await LocalNotifications.schedule({
                 notifications: [

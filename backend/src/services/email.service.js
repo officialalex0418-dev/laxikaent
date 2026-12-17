@@ -4,7 +4,7 @@ import { Setting } from '../models/index.js';
 
 let transporter = null;
 let globalBranding = {
-  appName: 'Business Sarthi',
+  appName: 'Laxika Enterprises',
   logoUrl: '',
   tagline: 'Driving Business Forward'
 };
@@ -116,10 +116,10 @@ export const emails = {
   companyCreated: (to, { companyName, ownerEmail, tempPassword }) =>
     sendEmail({
       to,
-      subject: 'Welcome to Business Sarthi 🎉',
+      subject: 'Welcome to Laxika Enterprises 🎉',
       title: `Your company workspace is ready`,
       bodyHtml: `Hi there!<br/><br/>
-        An account for <b>${companyName}</b> has been created on Business Sarthi.<br/><br/>
+        An account for <b>${companyName}</b> has been created on Laxika Enterprises.<br/><br/>
         <b>Login Email:</b> ${ownerEmail}<br/>
         <b>Temporary Password:</b> <code style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-weight:bold;">${tempPassword}</code><br/><br/>
         For security reasons, you will be required to change this password upon your first login.`,
@@ -130,10 +130,10 @@ export const emails = {
   stockistCreated: (to, { stockistName, ownerEmail, tempPassword }) =>
     sendEmail({
       to,
-      subject: 'Welcome to Business Sarthi 🎉',
+      subject: 'Welcome to Laxika Enterprises 🎉',
       title: `Your Stockist workspace is ready`,
       bodyHtml: `Hi there!<br/><br/>
-        An account for Stockist <b>${stockistName}</b> has been created on Business Sarthi.<br/><br/>
+        An account for Stockist <b>${stockistName}</b> has been created on Laxika Enterprises.<br/><br/>
         <b>Login Email:</b> ${ownerEmail}<br/>
         <b>Temporary Password:</b> <code style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-weight:bold;">${tempPassword}</code><br/><br/>
         For security reasons, you will be required to change this password upon your first login.`,
@@ -144,7 +144,7 @@ export const emails = {
   staffCreated: (to, { name, companyName, tempPassword }) =>
     sendEmail({
       to,
-      subject: 'Welcome to Business Sarthi',
+      subject: 'Welcome to Laxika Enterprises',
       title: `Welcome aboard, ${name}!`,
       bodyHtml: `Your account for <b>${companyName}</b> has been successfully created.<br/><br/>
         <b>Username/Email:</b> ${to}<br/>
@@ -160,7 +160,7 @@ export const emails = {
       subject: 'Reset Your Password',
       title: `Password Reset Request`,
       bodyHtml: `Hi ${name},<br/><br/>
-        We received a request to reset your Business Sarthi password. Click the button below to choose a new one.<br/><br/>
+        We received a request to reset your Laxika Enterprises password. Click the button below to choose a new one.<br/><br/>
         This link will expire in <b>5 minutes</b>.`,
       ctaText: 'Reset Password',
       ctaUrl: resetUrl,
@@ -172,7 +172,7 @@ export const emails = {
       subject: 'Your Password Has Been Updated',
       title: 'Security Alert: Password Changed',
       bodyHtml: `Hi ${name},<br/><br/>
-        This is to confirm that the password for your Business Sarthi account was successfully updated on <b>${new Date().toLocaleString()}</b>.<br/><br/>
+        This is to confirm that the password for your Laxika Enterprises account was successfully updated on <b>${new Date().toLocaleString()}</b>.<br/><br/>
         If you did not perform this action, please contact support immediately to lock your account.`,
     }),
 
@@ -275,15 +275,15 @@ export const emails = {
   inquiryConfirmation: (to, { name }) =>
     sendEmail({
       to,
-      subject: 'Thank you for contacting Business Sarthi',
+      subject: 'Thank you for contacting Laxika Enterprises',
       title: `Hello ${name},`,
-      bodyHtml: `Thank you for your interest in Business Sarthi. We have received your inquiry and our team will review it shortly.`,
+      bodyHtml: `Thank you for your interest in Laxika Enterprises. We have received your inquiry and our team will review it shortly.`,
     }),
 
   inquiryReply: (to, { name, subject, message }) =>
     sendEmail({
       to,
-      subject: `Re: ${subject} - Business Sarthi Support`,
+      subject: `Re: ${subject} - Laxika Enterprises Support`,
       title: `Update on your inquiry`,
       bodyHtml: `Hi ${name},<br/><br/>Our team has responded to your inquiry:<br/><br/>
         <div style="background:#f1f5f9;padding:16px;border-radius:8px;">${message}</div>`,

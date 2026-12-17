@@ -9,7 +9,7 @@ const ThemeContext = createContext(null);
 export function ThemeProvider({ children }) {
   const [dark, setDark] = useState(() => localStorage.getItem('bs_theme') === 'dark');
   const [branding, setBranding] = useState({
-    appName: 'Business Sarthi',
+    appName: 'Laxika Enterprises',
     logoUrl: '/icon.jpg',
     tagline: 'Driving Business Forward'
   });

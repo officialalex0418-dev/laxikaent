@@ -58,7 +58,7 @@ export default function DashboardLayout({ title, nav }) {
       LocalNotifications.requestPermissions().then(() => {
         LocalNotifications.createChannel({
           id: 'bs_alerts',
-          name: 'Business Sarthi Alerts',
+          name: 'Laxika Enterprises Alerts',
           description: 'Critical business notifications',
           importance: 5, // High
           visibility: 1, // Public (shows on lock screen)
@@ -106,7 +106,7 @@ export default function DashboardLayout({ title, nav }) {
         const targetLink = n.link || (user?.role === 'COMPANY_OWNER' ? '/company/complaints' : '/staff/complaints');
         LocalNotifications.schedule({
           notifications: [{
-            title: n.title || 'Business Sarthi',
+            title: n.title || 'Laxika Enterprises',
             body: n.message || '',
             id: Math.floor(Math.random() * 100000) + 1000,
             schedule: { at: new Date(Date.now() + 100) },
@@ -120,7 +120,7 @@ export default function DashboardLayout({ title, nav }) {
     } else if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
       // Browser notification fallback
       try {
-        new Notification(n.title || 'Business Sarthi', {
+        new Notification(n.title || 'Laxika Enterprises', {
           body: n.message || '',
           icon: '/favicon.ico'
         });
@@ -218,7 +218,7 @@ export default function DashboardLayout({ title, nav }) {
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold leading-tight truncate text-slate-900 dark:text-white">Business Sarthi</p>
+              <p className="text-sm font-bold leading-tight truncate text-slate-900 dark:text-white">Laxika Enterprises</p>
               <p className="text-[10px] font-medium tracking-wide text-slate-400 truncate">
                 {t('Driving Business Forward', language)}
               </p>

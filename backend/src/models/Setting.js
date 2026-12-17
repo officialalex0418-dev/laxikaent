@@ -13,7 +13,7 @@ const settingSchema = new mongoose.Schema(
       // production: use a secret manager / encrypted field.
     },
     branding: {
-      appName: { type: String, default: 'Business Sarthi' },
+      appName: { type: String, default: 'Laxika Enterprises' },
       logoUrl: String,
       tagline: { type: String, default: 'Driving Business Forward' },
       primaryColor: { type: String, default: '#2563eb' },

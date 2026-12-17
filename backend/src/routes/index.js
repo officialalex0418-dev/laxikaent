@@ -196,6 +196,7 @@ r.get('/distributors/analytics', protect, authorize(...MANAGERS), scopeCompany, 
 r.get('/distributors/:id', protect, authorize(...ALL_STAFF), scopeCompany, requireFeature('distributorManagement'), distributor.getDistributorDetails);
 r.post('/distributors/:id/bulk-transactions', protect, authorize(...MANAGERS), scopeCompany, requireFeature('distributorManagement'), upload.single('file'), distributor.bulkUploadTransactions);
 r.get('/distributors/:id/ledger', protect, authorize(...ALL_STAFF), scopeCompany, requireFeature('distributorManagement'), distributor.getLedger);
+r.post('/distributors/:id/send-ledger', protect, authorize(...ALL_STAFF), scopeCompany, requireFeature('distributorManagement'), distributor.sendOutletLedgerEmail);
 
 // Alias routes for Outlets (Stockist)
 r.get('/outlets', protect, authorize(...ALL_STAFF), scopeCompany, requireFeature('distributorManagement'), distributor.listDistributors);
@@ -207,6 +208,7 @@ r.get('/outlets/analytics', protect, authorize(...MANAGERS), scopeCompany, requi
 r.get('/outlets/:id', protect, authorize(...ALL_STAFF), scopeCompany, requireFeature('distributorManagement'), distributor.getDistributorDetails);
 r.post('/outlets/:id/bulk-transactions', protect, authorize(...MANAGERS), scopeCompany, requireFeature('distributorManagement'), upload.single('file'), distributor.bulkUploadTransactions);
 r.get('/outlets/:id/ledger', protect, authorize(...ALL_STAFF), scopeCompany, requireFeature('distributorManagement'), distributor.getLedger);
+r.post('/outlets/:id/send-ledger', protect, authorize(...ALL_STAFF), scopeCompany, requireFeature('distributorManagement'), distributor.sendOutletLedgerEmail);
 
 // ============ CHEQUES ============
 r.get('/cheques', protect, authorize(...ALL_STAFF), scopeCompany, cheque.listCheques);

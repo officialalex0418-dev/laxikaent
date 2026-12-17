@@ -6,6 +6,8 @@ import { getPagination, paginatedResponse } from '../utils/pagination.js';
 import { audit } from '../utils/audit.js';
 import { adToBs, getBsMonthRange } from '../utils/nepaliDate.js';
 import { runInTransaction } from '../utils/transaction.js';
+import { emails } from '../services/email.service.js';
+import { generateOutletLedgerPDFBuffer } from '../services/report.service.js';
 
 const getNotFoundMsg = (req) => (req.user?.role === 'STOCKIST' ? 'Outlet not found' : 'Distributor not found');
 const getDeactivatedMsg = (req) => (req.user?.role === 'STOCKIST' ? 'Outlet deactivated' : 'Distributor deactivated');
@@ -115,6 +117,19 @@ export const getDistributorDetails = asyncHandler(async (req, res) => {
 export const createDistributor = asyncHandler(async (req, res) => {
   const distributor = await Distributor.create({ ...req.body, company: req.companyId });
   audit({ req, action: 'CREATE_DISTRIBUTOR', entity: 'Distributor', entityId: distributor._id });
+
+  // Send Welcome to Laxika Enterprises Family email to outlet if email is provided
+  if (distributor.email) {
+    Company.findById(req.companyId).select('name').lean().then((comp) => {
+      emails.outletCreated(distributor.email, {
+        outletName: distributor.name,
+        contactPerson: distributor.contactPerson,
+        phone: distributor.phone,
+        companyName: comp?.name || 'Laxika Enterprises'
+      }).catch(err => console.error('Failed to send outlet welcome email:', err.message));
+    }).catch(() => {});
+  }
+
   res.status(201).json({ success: true, data: { distributor } });
 });
 
@@ -678,4 +693,115 @@ export const getStockReport = asyncHandler(async (req, res) => {
 
   await workbook.xlsx.write(res);
   res.end();
+});
+
+/** Helper to build chronological ledger transactions & summary for an outlet */
+export async function getOutletLedgerDataset(companyId, distributorId, startDate, endDate) {
+  const [invoices, payments, returns] = await Promise.all([
+    Invoice.find({ company: companyId, distributor: distributorId }).lean(),
+    Payment.find({ company: companyId, distributor: distributorId }).lean(),
+    SalesReturn ? SalesReturn.find({ company: companyId, distributor: distributorId }).lean() : [],
+  ]);
+
+  const raw = [];
+  invoices.forEach(i => {
+    raw.push({
+      rawDate: new Date(i.createdAt || i.date),
+      date: new Date(i.createdAt || i.date).toLocaleDateString(),
+      type: 'INVOICE',
+      ref: `Bill #${i.invoiceNumber}`,
+      debit: i.totalAmount || 0,
+      credit: 0
+    });
+  });
+
+  payments.forEach(p => {
+    raw.push({
+      rawDate: new Date(p.paymentDate || p.createdAt),
+      date: new Date(p.paymentDate || p.createdAt).toLocaleDateString(),
+      type: 'PAYMENT',
+      ref: `Payment #${p.receiptNumber || 'REC'} (${p.paymentMethod || 'CASH'})`,
+      debit: 0,
+      credit: p.amount || 0
+    });
+  });
+
+  returns.forEach(r => {
+    raw.push({
+      rawDate: new Date(r.createdAt || r.returnDate),
+      date: new Date(r.createdAt || r.returnDate).toLocaleDateString(),
+      type: 'RETURN',
+      ref: `Return #${r.returnNumber || 'RET'}`,
+      debit: 0,
+      credit: r.totalAmount || r.amount || 0
+    });
+  });
+
+  // Sort by date ascending
+  raw.sort((a, b) => a.rawDate - b.rawDate);
+
+  let runningBalance = 0;
+  let totalInvoices = 0;
+  let totalPayments = 0;
+  let totalReturns = 0;
+
+  const transactions = [];
+
+  for (const item of raw) {
+    runningBalance += (item.debit - item.credit);
+    totalInvoices += item.debit;
+    if (item.type === 'PAYMENT') totalPayments += item.credit;
+    if (item.type === 'RETURN') totalReturns += item.credit;
+
+    if ((!startDate || item.rawDate >= startDate) && (!endDate || item.rawDate <= endDate)) {
+      transactions.push({
+        ...item,
+        runningBalance
+      });
+    }
+  }
+
+  return {
+    transactions,
+    summary: {
+      totalInvoices,
+      totalPayments,
+      totalReturns,
+      closingBalance: runningBalance
+    }
+  };
+}
+
+/** POST /distributors/:id/send-ledger - Email Monthly Ledger PDF to Outlet */
+export const sendOutletLedgerEmail = asyncHandler(async (req, res) => {
+  const distributor = await Distributor.findOne({ _id: req.params.id, company: req.companyId });
+  if (!distributor) throw ApiError.notFound(getNotFoundMsg(req));
+  if (!distributor.email) throw ApiError.badRequest('Outlet has no email address configured');
+
+  const company = await Company.findById(req.companyId).lean();
+
+  let start = req.query.startDate ? new Date(req.query.startDate) : new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1);
+  let end = req.query.endDate ? new Date(req.query.endDate) : new Date(new Date().getFullYear(), new Date().getMonth(), 0, 23, 59, 59);
+
+  const ledgerData = await getOutletLedgerDataset(req.companyId, distributor._id, start, end);
+
+  const monthYearStr = start.toLocaleString('default', { month: 'long', year: 'numeric' });
+
+  const pdfBuffer = await generateOutletLedgerPDFBuffer({
+    companyName: company?.name || 'Laxika Enterprises',
+    outletName: distributor.name,
+    dateRange: `${start.toLocaleDateString()} to ${end.toLocaleDateString()}`,
+    transactions: ledgerData.transactions,
+    summary: ledgerData.summary
+  });
+
+  await emails.monthlyLedger(distributor.email, {
+    outletName: distributor.name,
+    monthYear: monthYearStr,
+    companyName: company?.name || 'Laxika Enterprises',
+    pdfBuffer
+  });
+
+  audit({ req, action: 'SEND_OUTLET_LEDGER_EMAIL', entity: 'Distributor', entityId: distributor._id });
+  res.json({ success: true, message: `Monthly ledger statement PDF emailed successfully to ${distributor.email}` });
 });

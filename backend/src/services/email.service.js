@@ -18,13 +18,19 @@ async function loadBranding() {
 loadBranding();
 
 function baseTemplate({ title, bodyHtml, ctaText, ctaUrl }) {
-  const { appName, logoUrl } = globalBranding;
+  let appName = globalBranding.appName;
+  let tagline = globalBranding.tagline;
+  if (!appName || appName === 'Business Sarthi') appName = 'Laxika Enterprises';
+  if (!tagline || tagline === 'Driving Business Forward') tagline = 'Trading * Distribution * Growth';
+
+  const logoUrl = globalBranding.logoUrl;
   return `
   <div style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:#f8fafc;padding:40px 20px;">
     <div style="max-width:600px;margin:auto;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,0.05);border:1px solid #e2e8f0;">
       <div style="background:#2563eb;padding:32px;text-align:center;">
         ${logoUrl ? `<img src="${logoUrl}" alt="${appName}" style="max-height:60px;margin-bottom:12px;" /><br/>` : ''}
         <h1 style="color:#ffffff;margin:0;font-size:24px;letter-spacing:-0.025em;">${appName}</h1>
+        <p style="color:#93c5fd;margin:4px 0 0 0;font-size:12px;text-transform:uppercase;letter-spacing:1px;">${tagline}</p>
       </div>
       <div style="padding:40px 32px;">
         <h2 style="margin-top:0;color:#1e293b;font-size:20px;font-weight:700;">${title}</h2>
@@ -36,23 +42,28 @@ function baseTemplate({ title, bodyHtml, ctaText, ctaUrl }) {
       </div>
       <div style="padding:24px 32px;background:#f1f5f9;border-top:1px solid #e2e8f0;text-align:center;">
         <p style="margin:0;color:#94a3b8;font-size:13px;">
-          © ${new Date().getFullYear()} ${globalBranding.appName}. All rights reserved.<br/>
-          This is an automated security notification.
+          © ${new Date().getFullYear()} ${appName}. All rights reserved.<br/>
+          Trading * Distribution * Growth
         </p>
       </div>
     </div>
   </div>`;
 }
 
-export async function sendEmail({ to, subject, title, bodyHtml, ctaText, ctaUrl }) {
+export async function sendEmail({ to, subject, title, bodyHtml, ctaText, ctaUrl, attachments }) {
   const html = baseTemplate({ title: title || subject, bodyHtml, ctaText, ctaUrl });
 
   // --- METHOD 1: RESEND API (Primary for Architecture) ---
   const RESEND_API_KEY = process.env.RESEND_API_KEY;
-  const fromEmail = process.env.EMAIL_FROM || 'onboarding@resend.dev';
+  const fromEmail = process.env.EMAIL_FROM || 'Laxika Enterprises <onboarding@resend.dev>';
 
   if (RESEND_API_KEY) {
     try {
+      const formattedAttachments = attachments?.map(a => ({
+        filename: a.filename,
+        content: Buffer.isBuffer(a.content) ? a.content.toString('base64') : a.content
+      }));
+
       const response = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
@@ -64,11 +75,12 @@ export async function sendEmail({ to, subject, title, bodyHtml, ctaText, ctaUrl 
           to: [to],
           subject: subject,
           html,
+          attachments: formattedAttachments?.length ? formattedAttachments : undefined,
         })
       });
       const result = await response.json();
       if (response.ok) {
-        console.log(`📧 Email sent via Resend API`);
+        console.log(`📧 Email sent via Resend API to ${to}`);
         return result;
       }
       console.error(`❌ Resend Error: ${result.message}`);
@@ -96,10 +108,11 @@ export async function sendEmail({ to, subject, title, bodyHtml, ctaText, ctaUrl 
       }
 
       const info = await transporter.sendMail({
-        from: env.smtp.from,
+        from: env.smtp.from || 'Laxika Enterprises <accounts@laxikaenterprises.com.np>',
         to,
         subject,
         html,
+        attachments: attachments?.map(a => ({ filename: a.filename, content: a.content })),
       });
 
       console.log(`📧 Email sent via SMTP: ${info.messageId}`);
@@ -314,5 +327,38 @@ export const emails = {
         <div style="background:#f1f5f9;padding:16px;border-radius:8px;">${message}</div>`,
       ctaText: 'View Full Conversation',
       ctaUrl: `${env.clientUrl}/login`,
+    }),
+
+  outletCreated: (to, { outletName, contactPerson, phone, companyName }) =>
+    sendEmail({
+      to,
+      subject: `Welcome to Laxika Enterprises Family! 🎉`,
+      title: `Welcome to the Laxika Enterprises Family!`,
+      bodyHtml: `Dear <b>${contactPerson || outletName}</b>,<br/><br/>
+        We are thrilled to welcome <b>${outletName}</b> into the <b>Laxika Enterprises</b> family as an official authorized partner.<br/><br/>
+        <div style="background:#f8fafc;border-left:4px solid #2563eb;padding:16px;border-radius:8px;margin:20px 0;">
+          <b>Outlet Name:</b> ${outletName}<br/>
+          <b>Contact Person:</b> ${contactPerson || 'N/A'}<br/>
+          <b>Phone:</b> ${phone || 'N/A'}<br/>
+          <b>Partnered With:</b> ${companyName || 'Laxika Enterprises'}
+        </div>
+        Our team is dedicated to providing you with premium quality products, timely order fulfillment, and dedicated support for continuous mutual growth.<br/><br/>
+        If you have any questions or need immediate assistance, please feel free to reach out to our team.<br/><br/>
+        <i>Trading * Distribution * Growth</i>`,
+      ctaText: 'Visit Laxika Enterprises',
+      ctaUrl: env.clientUrl,
+    }),
+
+  monthlyLedger: (to, { outletName, monthYear, companyName, pdfBuffer }) =>
+    sendEmail({
+      to,
+      subject: `Monthly Account Statement (${monthYear}) - ${outletName}`,
+      title: `Monthly Transaction Ledger — ${monthYear}`,
+      bodyHtml: `Dear Partner,<br/><br/>
+        Please find attached the official monthly transaction ledger and account statement for <b>${outletName}</b> for the period of <b>${monthYear}</b>.<br/><br/>
+        The attached PDF statement includes an itemized breakdown of all <b>Sales Bills</b>, <b>Payments Recorded</b>, and <b>Sales Returns</b> along with your closing balance.<br/><br/>
+        If you notice any discrepancies or have payment queries, please contact our accounts department.<br/><br/>
+        Thank you for being a valued partner of <b>${companyName || 'Laxika Enterprises'}</b>.`,
+      attachments: pdfBuffer ? [{ filename: `Ledger_${outletName.replace(/\s+/g, '_')}_${monthYear.replace(/\s+/g, '_')}.pdf`, content: pdfBuffer }] : []
     }),
 };

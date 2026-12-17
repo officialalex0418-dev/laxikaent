@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, CreditCard, Receipt, History, AlertCircle, Pencil, Edit, Save, X, Phone, MapPin, Hash, Trash2, Plus, User, Printer, Download, Eye, FileText, ShoppingCart, FileUp, FileDown } from 'lucide-react';
+import { ArrowLeft, CreditCard, Receipt, History, AlertCircle, Pencil, Edit, Save, X, Phone, MapPin, Hash, Trash2, Plus, User, Printer, Download, Eye, FileText, ShoppingCart, FileUp, FileDown, Mail } from 'lucide-react';
 import { api, downloadFile } from '@/api/client';
 import { Card, Button, Input, Modal, Table, Spinner, Badge, Select, Textarea, DatePicker, Checkbox } from '@/components/ui';
 import { formatMoney, formatDate, toLocalDateString, cn } from '@/lib/utils';
@@ -21,6 +21,24 @@ export default function DistributorDetails() {
   const [modal, setModal] = useState(null); // 'payment' | 'edit-invoice' | 'new-invoice' | 'view-invoice' | 'print-confirm' | 'cheque' | 'credit-limit-warning'
   const [editingInvoice, setEditingInvoice] = useState(null);
   const [selectedInvoice, setSelectedInvoice] = useState(null);
+  const [sendingLedger, setSendingLedger] = useState(false);
+
+  const handleSendLedgerEmail = async () => {
+    if (!data?.distributor?.email) {
+      alert(`This ${entitySingular.toLowerCase()} has no email address configured.`);
+      return;
+    }
+    setSendingLedger(true);
+    try {
+      const endpoint = isStockist ? `/outlets/${id}/send-ledger` : `/distributors/${id}/send-ledger`;
+      const res = await api.post(endpoint);
+      alert(res.data.message || 'Monthly ledger statement PDF emailed successfully!');
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to send ledger email');
+    } finally {
+      setSendingLedger(false);
+    }
+  };
   const [distCheques, setDistCheques] = useState([]);
   const [editingCheque, setEditingCheque] = useState(null);
   const [chequeForm, setChequeForm] = useState({ chequeNumber: '', bankName: '', issueDate: '', cashDate: '', amount: 0, remarks: '', status: 'ISSUED' });
@@ -494,6 +512,13 @@ export default function DistributorDetails() {
             <h1 className="text-xl font-bold sm:text-2xl">{distributor.name}</h1>
             <Badge color={distributor.status === 'ACTIVE' ? 'green' : 'red'}>{distributor.status}</Badge>
           </div>
+        </div>
+        <div className="sm:ml-auto flex items-center gap-2">
+          {distributor.email && (
+            <Button variant="outline" size="sm" loading={sendingLedger} onClick={handleSendLedgerEmail} className="gap-2">
+              <Mail className="h-4 w-4 text-primary-600" /> Email Ledger PDF
+            </Button>
+          )}
         </div>
       </div>
 

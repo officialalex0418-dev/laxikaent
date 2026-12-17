@@ -1,6 +1,5 @@
 import mongoose from 'mongoose';
 import { env } from './env.js';
-import { MongoMemoryServer, MongoMemoryReplSet } from 'mongodb-memory-server';
 import { seedData } from '../seed/seed.js';
 
 let mongod = null;
@@ -32,8 +31,13 @@ export async function connectDB() {
     console.log(`🗄️ Database: ${conn.connection.name}`);
     console.log('========================================');
   } catch (err) {
+    if (env.isProd) {
+      console.error('❌ Could not connect to production MongoDB:', err.message);
+      process.exit(1);
+    }
     console.warn('⚠️ Could not connect to local/configured MongoDB. Starting in-memory MongoDB server...');
     try {
+      const { MongoMemoryServer, MongoMemoryReplSet } = await import('mongodb-memory-server');
       try {
         mongod = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
       } catch {
@@ -48,7 +52,7 @@ export async function connectDB() {
       console.log(`📍 URI: ${uri}`);
       console.log('========================================');
     } catch (memErr) {
-      console.error('❌ Failed to start MongoDB Memory Server:', memErr.message);
+      console.error('❌ Failed to start MongoDB Server:', memErr.message);
       process.exit(1);
     }
   }

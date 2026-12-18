@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Business Sarthi</string>
-    <string name="title_activity_main">Business Sarthi</string>
+    <string name="app_name">Laxika Enterprises</string>
+    <string name="title_activity_main">Laxika Enterprises</string>
     <string name="package_name">com.businesssarthi.app</string>
     <string name="custom_url_scheme">com.businesssarthi.app</string>
 </resources>

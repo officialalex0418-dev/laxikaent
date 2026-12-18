@@ -1,17 +1,20 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Pencil, Trash2, Truck, History, MapPin } from 'lucide-react';
+import { Plus, Pencil, Trash2, Truck, History, MapPin, CreditCard } from 'lucide-react';
 import { api } from '@/api/client';
-import { Card, Button, Input, Modal, Table, Spinner, Pagination, EmptyState, Badge } from '@/components/ui';
+import { Card, Button, Input, Modal, Table, Spinner, Pagination, EmptyState, Select, Textarea, DatePicker } from '@/components/ui';
 import { formatMoney } from '@/lib/utils';
 
 const emptyForm = { name: '', phone: '', email: '', address: '', panVat: '' };
+const emptyCheque = { chequeNumber: '', bankName: '', amount: 0, issueDate: '', cashDate: '', status: 'ISSUED', remarks: '' };
 
 export default function Vendors() {
   const [data, setData] = useState(null);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [modal, setModal] = useState(false);
+  const [chequeVendor, setChequeVendor] = useState(null);
+  const [chequeForm, setChequeForm] = useState(emptyCheque);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
@@ -38,6 +41,24 @@ export default function Vendors() {
       setModal(false); setEditing(null); setForm(emptyForm); load();
     } catch (err) {
       setError(err.response?.data?.message || 'Operation failed');
+    } finally { setSaving(false); }
+  };
+
+  const submitIssueCheque = async (e) => {
+    e.preventDefault();
+    if (!chequeVendor) return;
+    setSaving(true); setError('');
+    try {
+      await api.post('/cheques', {
+        ...chequeForm,
+        vendor: chequeVendor._id,
+        partyType: 'VENDOR'
+      });
+      setChequeVendor(null);
+      setChequeForm(emptyCheque);
+      load();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to issue cheque');
     } finally { setSaving(false); }
   };
 
@@ -84,6 +105,13 @@ export default function Vendors() {
               <td className="table-td font-bold text-red-600">{formatMoney(v.outstandingBalance)}</td>
               <td className="table-td">
                 <div className="flex gap-1">
+                  <button
+                    title="Issue Cheque"
+                    className="rounded p-1.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30"
+                    onClick={() => { setChequeVendor(v); setChequeForm(emptyCheque); setError(''); }}
+                  >
+                    <CreditCard className="h-4 w-4" />
+                  </button>
                   <Link to={`${v._id}`} title="Ledger & Details" className="rounded p-1.5 text-slate-600 hover:bg-slate-100">
                     <History className="h-4 w-4" />
                   </Link>
@@ -114,7 +142,10 @@ export default function Vendors() {
                 <MapPin className="h-3 w-3 shrink-0" />
                 <span className="truncate">{v.address || 'Address not set'}</span>
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-4 gap-2">
+                  <Button variant="outline" className="h-9 text-xs border border-blue-200 text-blue-600 bg-blue-50/50" onClick={() => { setChequeVendor(v); setChequeForm(emptyCheque); setError(''); }}>
+                    <CreditCard className="h-3.5 w-3.5 mr-1" /> Cheque
+                  </Button>
                   <Link to={`${v._id}`} className="btn-outline h-9 text-xs flex items-center justify-center rounded-lg border border-slate-200 bg-white shadow-sm active:scale-95 transition-all">
                     <History className="h-3.5 w-3.5 mr-1" /> Ledger
                   </Link>
@@ -142,6 +173,78 @@ export default function Vendors() {
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setModal(false)}>Cancel</Button>
             <Button type="submit" loading={saving}>{editing ? 'Save' : 'Create'}</Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Issue Cheque Modal */}
+      <Modal open={!!chequeVendor} onClose={() => setChequeVendor(null)} title={`Issue Cheque to ${chequeVendor?.name}`}>
+        <form onSubmit={submitIssueCheque} className="space-y-4">
+          {error && <div className="rounded-lg bg-red-50 p-3 text-xs font-bold text-red-600 border border-red-100">{error}</div>}
+
+          <div className="grid grid-cols-1 xs:grid-cols-2 gap-4">
+            <Input
+              label="Cheque Number *"
+              required
+              value={chequeForm.chequeNumber}
+              onChange={e => setChequeForm({...chequeForm, chequeNumber: e.target.value})}
+              placeholder="e.g. CHQ-990812"
+              autoFocus
+            />
+            <Input
+              label="Bank Name *"
+              required
+              value={chequeForm.bankName}
+              onChange={e => setChequeForm({...chequeForm, bankName: e.target.value})}
+              placeholder="e.g. Nabil Bank"
+            />
+          </div>
+
+          <Input
+            label="Cheque Amount (NPR) *"
+            type="number"
+            required
+            min="1"
+            value={chequeForm.amount}
+            onChange={e => setChequeForm({...chequeForm, amount: e.target.value})}
+          />
+
+          <div className="grid grid-cols-1 xs:grid-cols-2 gap-4">
+            <DatePicker
+              label="Issue Date"
+              value={chequeForm.issueDate}
+              onChange={val => setChequeForm({...chequeForm, issueDate: val})}
+            />
+            <DatePicker
+              label="Cash / Maturity Date *"
+              required
+              value={chequeForm.cashDate}
+              onChange={val => setChequeForm({...chequeForm, cashDate: val})}
+            />
+          </div>
+
+          <Select
+            label="Initial Status"
+            value={chequeForm.status}
+            onChange={e => setChequeForm({...chequeForm, status: e.target.value})}
+            options={[
+              { value: 'ISSUED', label: 'ISSUED (Given to Vendor)' },
+              { value: 'COLLECTED', label: 'COLLECTED BY COMPANY' },
+              { value: 'CASHED', label: 'CASHED (Adjust Ledger Now)' },
+              { value: 'RETURNED', label: 'RETURNED / BOUNCED' }
+            ]}
+          />
+
+          <Textarea
+            label="Remarks"
+            value={chequeForm.remarks}
+            onChange={e => setChequeForm({...chequeForm, remarks: e.target.value})}
+            placeholder="Optional notes regarding this cheque..."
+          />
+
+          <div className="flex justify-end gap-2 pt-4">
+            <Button type="button" variant="outline" onClick={() => setChequeVendor(null)}>Cancel</Button>
+            <Button type="submit" loading={saving}>Issue Cheque</Button>
           </div>
         </form>
       </Modal>

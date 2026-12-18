@@ -330,23 +330,27 @@ export const schemas = {
 
   // ---- Cheque ----
   chequeBody: Joi.object({
-    distributor: objectId.required(),
+    distributor: objectId.allow(null, ''),
+    vendor: objectId.allow(null, ''),
+    partyType: Joi.string().valid('DISTRIBUTOR', 'VENDOR'),
     chequeNumber: Joi.string().required(),
     bankName: Joi.string().required(),
     issueDate: Joi.date().allow(null, ''),
     cashDate: Joi.date().required(),
     amount: Joi.number().min(0).required(),
-    status: Joi.string().valid('ISSUED', 'COLLECTED', 'DEPOSITED', 'CASHED', 'BOUNCED'),
+    status: Joi.string().valid('ISSUED', 'COLLECTED', 'DEPOSITED', 'CASHED', 'BOUNCED', 'RETURNED'),
     remarks: Joi.string().allow('', null),
   }),
   chequeUpdate: Joi.object({
-    distributor: objectId,
+    distributor: objectId.allow(null, ''),
+    vendor: objectId.allow(null, ''),
+    partyType: Joi.string().valid('DISTRIBUTOR', 'VENDOR'),
     chequeNumber: Joi.string(),
     bankName: Joi.string(),
     issueDate: Joi.date().allow(null, ''),
     cashDate: Joi.date(),
     amount: Joi.number().min(0),
-    status: Joi.string().valid('ISSUED', 'COLLECTED', 'DEPOSITED', 'CASHED', 'BOUNCED'),
+    status: Joi.string().valid('ISSUED', 'COLLECTED', 'DEPOSITED', 'CASHED', 'BOUNCED', 'RETURNED'),
     remarks: Joi.string().allow('', null),
   }),
 

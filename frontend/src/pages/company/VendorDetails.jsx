@@ -39,6 +39,7 @@ class VendorErrorBoundary extends React.Component {
 }
 
 const emptyPayment = { amount: 0, method: 'CASH', remarks: '', paymentDate: '', chequeNumber: '', bankName: '', maturityDate: '' };
+const emptyCheque = { chequeNumber: '', bankName: '', amount: 0, issueDate: '', cashDate: '', status: 'ISSUED', remarks: '' };
 
 export default function VendorDetails() {
   return (
@@ -74,6 +75,11 @@ function VendorDetailsInner() {
   const payments = data?.payments || [];
   const history = data?.history || [];
 
+  const [cheques, setCheques] = useState([]);
+  const [chequeForm, setChequeForm] = useState(emptyCheque);
+  const [updatingChequeId, setUpdatingChequeId] = useState(null);
+  const [activeTab, setActiveTab] = useState('ledger');
+
   const loadProducts = useCallback(async () => {
     try {
       const { data } = await api.get('/sales/metadata');
@@ -84,8 +90,12 @@ function VendorDetailsInner() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const { data } = await api.get(`/vendors/${id}`);
-      setData(data.data);
+      const [{ data: vRes }, { data: cRes }] = await Promise.all([
+        api.get(`/vendors/${id}`),
+        api.get('/cheques', { params: { vendorId: id } }).catch(() => ({ data: { data: [] } }))
+      ]);
+      setData(vRes.data);
+      setCheques(cRes.data || []);
     } catch (err) {
       console.error(err);
     } finally {
@@ -94,6 +104,38 @@ function VendorDetailsInner() {
   }, [id]);
 
   useEffect(() => { load(); loadProducts(); }, [load, loadProducts]);
+
+  const submitIssueCheque = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    try {
+      await api.post('/cheques', {
+        ...chequeForm,
+        vendor: id,
+        partyType: 'VENDOR'
+      });
+      setModal(null);
+      setChequeForm(emptyCheque);
+      load();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to issue cheque');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleUpdateChequeStatus = async (chequeId, newStatus) => {
+    setUpdatingChequeId(chequeId);
+    try {
+      await api.patch(`/cheques/${chequeId}`, { status: newStatus });
+      load();
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to update cheque status');
+    } finally {
+      setUpdatingChequeId(null);
+    }
+  };
 
   const handlePrintLedger = (e) => {
     if (e) e.preventDefault();
@@ -368,6 +410,9 @@ function VendorDetailsInner() {
           </div>
         </div>
         <div className="flex gap-2 sm:ml-auto">
+          <Button variant="outline" onClick={() => { setChequeForm(emptyCheque); setError(''); setModal('issue-cheque'); }} className="w-full sm:w-auto">
+            <CreditCard className="h-4 w-4 mr-2 text-blue-600" /> Issue Cheque
+          </Button>
           <Button onClick={() => setModal('payment')} className="w-full sm:w-auto">
             <CreditCard className="h-4 w-4 mr-2" /> Pay Vendor
           </Button>
@@ -416,90 +461,187 @@ function VendorDetailsInner() {
       <Card>
         <div className="flex flex-col border-b sm:flex-row sm:items-center sm:justify-between sm:px-4">
            <div className="flex gap-6 overflow-x-auto no-scrollbar border-b sm:border-none">
-              <button className="px-4 py-4 text-sm font-bold border-b-2 border-primary-600 text-primary-600">Full Ledger</button>
+              <button
+                className={cn("px-4 py-4 text-sm font-bold border-b-2 transition-all", activeTab === 'ledger' ? "border-primary-600 text-primary-600" : "border-transparent text-slate-500 hover:text-slate-700")}
+                onClick={() => setActiveTab('ledger')}
+              >
+                Full Ledger
+              </button>
+              <button
+                className={cn("px-4 py-4 text-sm font-bold border-b-2 flex items-center gap-2 transition-all", activeTab === 'cheques' ? "border-primary-600 text-primary-600" : "border-transparent text-slate-500 hover:text-slate-700")}
+                onClick={() => setActiveTab('cheques')}
+              >
+                Issued Cheques <Badge color="blue">{cheques.length}</Badge>
+              </button>
            </div>
-           <div className="flex flex-wrap gap-2 p-3 sm:py-2">
-              <Button variant="outline" size="sm" onClick={() => setModal('bulk-upload')} className="flex-1 sm:flex-none">
-                <FileUp className="h-4 w-4 mr-2" /> Upload
-              </Button>
-              <Button variant="outline" size="sm" onClick={handlePrintLedger} className="flex-1 sm:flex-none">
-                <Printer className="h-4 w-4 mr-2" /> Print
-              </Button>
-              <Button variant="outline" size="sm" onClick={exportLedgerCSV} className="flex-1 sm:flex-none">
-                <Download className="h-4 w-4 mr-2" /> CSV
-              </Button>
-           </div>
+           {activeTab === 'ledger' && (
+             <div className="flex flex-wrap gap-2 p-3 sm:py-2">
+                <Button variant="outline" size="sm" onClick={() => setModal('bulk-upload')} className="flex-1 sm:flex-none">
+                  <FileUp className="h-4 w-4 mr-2" /> Upload
+                </Button>
+                <Button variant="outline" size="sm" onClick={handlePrintLedger} className="flex-1 sm:flex-none">
+                  <Printer className="h-4 w-4 mr-2" /> Print
+                </Button>
+                <Button variant="outline" size="sm" onClick={exportLedgerCSV} className="flex-1 sm:flex-none">
+                  <Download className="h-4 w-4 mr-2" /> CSV
+                </Button>
+             </div>
+           )}
         </div>
 
-        <div id="vendor-ledger-table">
-          <Table
-            columns={['Date & Time', 'Type/Ref', 'Debit (Purchase)', 'Credit (Payment)', 'Status', 'Actions']}
-            data={history}
-            renderRow={(item) => (
-              <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/60">
-                <td className="table-td text-slate-500 whitespace-nowrap text-xs">{formatDateTime(item.date, dateFormat)}</td>
-                <td className="table-td">
-                  <p className="font-bold text-xs uppercase">{item.type}</p>
-                  <p className="text-[10px] text-slate-400">
-                    {item.ref} {item.method ? `(${item.method})` : ''}
-                  </p>
-                  {item.chequeDetails?.number && (
-                    <p className="text-[9px] text-blue-500 font-bold">
-                      # {item.chequeDetails.number} | {item.chequeDetails.bankName || 'Bank'}
+        {activeTab === 'ledger' ? (
+          <div id="vendor-ledger-table">
+            <Table
+              columns={['Date & Time', 'Type/Ref', 'Debit (Purchase)', 'Credit (Payment)', 'Status', 'Actions']}
+              data={history}
+              renderRow={(item) => (
+                <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/60">
+                  <td className="table-td text-slate-500 whitespace-nowrap text-xs">{formatDateTime(item.date, dateFormat)}</td>
+                  <td className="table-td">
+                    <p className="font-bold text-xs uppercase">{item.type}</p>
+                    <p className="text-[10px] text-slate-400">
+                      {item.ref} {item.method ? `(${item.method})` : ''}
                     </p>
-                  )}
-                </td>
-                <td className="table-td text-red-600 font-medium">
-                  {item.type === 'PURCHASE' ? `+ ${formatMoney(item.amount)}` : ''}
-                </td>
-                <td className="table-td text-emerald-600 font-medium">
-                  {item.type === 'PAYMENT' ? `- ${formatMoney(item.amount)}` : ''}
-                </td>
-                <td className="table-td">
-                  <Badge color={item.type === 'PURCHASE' ? 'blue' : 'green'}>Recorded</Badge>
-                </td>
-                <td className="table-td no-print">
-                  <div className="flex gap-1">
-                    <button type="button" onClick={() => startEdit(item)} className="text-blue-500 hover:bg-blue-50 p-1.5 rounded">
-                      <Edit className="h-4 w-4" />
-                    </button>
-                    {item.type === 'PAYMENT' && (
-                      <button type="button" onClick={() => deletePayment(item.id)} className="text-red-500 hover:bg-red-50 p-1.5 rounded">
-                        <Trash2 className="h-4 w-4" />
+                    {item.chequeDetails?.number && (
+                      <p className="text-[9px] text-blue-500 font-bold">
+                        # {item.chequeDetails.number} | {item.chequeDetails.bankName || 'Bank'}
+                      </p>
+                    )}
+                  </td>
+                  <td className="table-td text-red-600 font-medium">
+                    {item.type === 'PURCHASE' ? `+ ${formatMoney(item.amount)}` : ''}
+                  </td>
+                  <td className="table-td text-emerald-600 font-medium">
+                    {item.type === 'PAYMENT' ? `- ${formatMoney(item.amount)}` : ''}
+                  </td>
+                  <td className="table-td">
+                    <Badge color={item.type === 'PURCHASE' ? 'blue' : 'green'}>Recorded</Badge>
+                  </td>
+                  <td className="table-td no-print">
+                    <div className="flex gap-1">
+                      <button type="button" onClick={() => startEdit(item)} className="text-blue-500 hover:bg-blue-50 p-1.5 rounded">
+                        <Edit className="h-4 w-4" />
                       </button>
+                      {item.type === 'PAYMENT' && (
+                        <button type="button" onClick={() => deletePayment(item.id)} className="text-red-500 hover:bg-red-50 p-1.5 rounded">
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              )}
+              mobileRender={(item) => (
+                <div key={item.id} className="p-4 space-y-3 border-b dark:border-slate-800">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-[10px] font-bold uppercase text-slate-400">{formatDateTime(item.date, dateFormat)}</p>
+                      <p className="font-bold text-xs uppercase">{item.type} {item.ref && `· ${item.ref}`}</p>
+                    </div>
+                    <Badge color={item.type === 'PURCHASE' ? 'blue' : 'green'}>{item.type === 'PURCHASE' ? 'Purchase' : 'Payment'}</Badge>
+                  </div>
+                  <div className="flex justify-between items-end">
+                     <div>
+                       {item.method && <p className="text-[10px] text-slate-500">Method: {item.method}</p>}
+                       {item.chequeDetails?.number && <p className="text-[10px] text-blue-500"># {item.chequeDetails.number}</p>}
+                     </div>
+                     <p className={cn("font-bold", item.type === 'PURCHASE' ? 'text-red-600' : 'text-emerald-600')}>
+                        {item.type === 'PURCHASE' ? '+' : '-'}{formatMoney(item.amount)}
+                     </p>
+                  </div>
+                  <div className="flex gap-2 pt-1">
+                    <Button variant="outline" size="sm" onClick={() => startEdit(item)} className="flex-1 py-1">Edit</Button>
+                    {item.type === 'PAYMENT' && (
+                      <Button variant="outline" size="sm" onClick={() => deletePayment(item.id)} className="flex-1 py-1 text-red-500 hover:text-red-600">Delete</Button>
                     )}
                   </div>
-                </td>
-              </tr>
-            )}
-            mobileRender={(item) => (
-              <div key={item.id} className="p-4 space-y-3 border-b dark:border-slate-800">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-[10px] font-bold uppercase text-slate-400">{formatDateTime(item.date, dateFormat)}</p>
-                    <p className="font-bold text-xs uppercase">{item.type} {item.ref && `· ${item.ref}`}</p>
+                </div>
+              )}
+            />
+          </div>
+        ) : (
+          <div>
+            <Table
+              columns={['Cheque # & Bank', 'Amount (NPR)', 'Issue Date', 'Cash / Maturity Date', 'Status', 'Action / Update']}
+              data={cheques}
+              renderRow={(c) => (
+                <tr key={c._id} className="hover:bg-slate-50 dark:hover:bg-slate-800/60 text-sm">
+                  <td className="table-td">
+                    <p className="font-bold text-slate-900 dark:text-slate-100"># {c.chequeNumber}</p>
+                    <p className="text-xs text-slate-400">{c.bankName}</p>
+                    {c.remarks && <p className="text-[10px] text-slate-400 italic">{c.remarks}</p>}
+                  </td>
+                  <td className="table-td font-bold text-slate-900 dark:text-slate-100">{formatMoney(c.amount)}</td>
+                  <td className="table-td text-xs text-slate-500">{c.issueDate ? formatDate(c.issueDate, dateFormat) : '—'}</td>
+                  <td className="table-td text-xs font-semibold">{formatDate(c.cashDate, dateFormat)}</td>
+                  <td className="table-td">
+                    <Badge color={
+                      c.status === 'CASHED' ? 'green' :
+                      c.status === 'ISSUED' ? 'blue' :
+                      c.status === 'COLLECTED' ? 'amber' : 'red'
+                    }>
+                      {c.status}
+                    </Badge>
+                  </td>
+                  <td className="table-td">
+                    {c.status === 'CASHED' ? (
+                      <span className="text-xs font-semibold text-emerald-600">✓ Ledger Adjusted</span>
+                    ) : (
+                      <select
+                        className="text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded px-2 py-1 font-medium shadow-sm"
+                        value={c.status}
+                        disabled={updatingChequeId === c._id}
+                        onChange={(e) => handleUpdateChequeStatus(c._id, e.target.value)}
+                      >
+                        <option value="ISSUED">ISSUED</option>
+                        <option value="COLLECTED">COLLECTED BY COMPANY</option>
+                        <option value="CASHED">CASHED (Adjust Ledger)</option>
+                        <option value="RETURNED">RETURNED / BOUNCED</option>
+                      </select>
+                    )}
+                  </td>
+                </tr>
+              )}
+              mobileRender={(c) => (
+                <div key={c._id} className="p-4 space-y-3 border-b dark:border-slate-800">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <p className="font-bold text-slate-900 dark:text-slate-100"># {c.chequeNumber}</p>
+                      <p className="text-xs text-slate-500">{c.bankName}</p>
+                    </div>
+                    <Badge color={
+                      c.status === 'CASHED' ? 'green' :
+                      c.status === 'ISSUED' ? 'blue' :
+                      c.status === 'COLLECTED' ? 'amber' : 'red'
+                    }>
+                      {c.status}
+                    </Badge>
                   </div>
-                  <Badge color={item.type === 'PURCHASE' ? 'blue' : 'green'}>{item.type === 'PURCHASE' ? 'Purchase' : 'Payment'}</Badge>
-                </div>
-                <div className="flex justify-between items-end">
-                   <div>
-                     {item.method && <p className="text-[10px] text-slate-500">Method: {item.method}</p>}
-                     {item.chequeDetails?.number && <p className="text-[10px] text-blue-500"># {item.chequeDetails.number}</p>}
-                   </div>
-                   <p className={cn("font-bold", item.type === 'PURCHASE' ? 'text-red-600' : 'text-emerald-600')}>
-                      {item.type === 'PURCHASE' ? '+' : '-'}{formatMoney(item.amount)}
-                   </p>
-                </div>
-                <div className="flex gap-2 pt-1">
-                  <Button variant="outline" size="sm" onClick={() => startEdit(item)} className="flex-1 py-1">Edit</Button>
-                  {item.type === 'PAYMENT' && (
-                    <Button variant="outline" size="sm" onClick={() => deletePayment(item.id)} className="flex-1 py-1 text-red-500 hover:text-red-600">Delete</Button>
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="text-slate-500">Maturity Date: {formatDate(c.cashDate, dateFormat)}</span>
+                    <span className="font-bold text-base text-slate-900 dark:text-slate-100">{formatMoney(c.amount)}</span>
+                  </div>
+                  {c.status !== 'CASHED' && (
+                    <div className="pt-2 border-t">
+                      <p className="text-[10px] text-slate-400 font-bold uppercase mb-1">Update Status:</p>
+                      <select
+                        className="w-full text-xs border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded p-2 font-medium"
+                        value={c.status}
+                        disabled={updatingChequeId === c._id}
+                        onChange={(e) => handleUpdateChequeStatus(c._id, e.target.value)}
+                      >
+                        <option value="ISSUED">ISSUED</option>
+                        <option value="COLLECTED">COLLECTED BY COMPANY</option>
+                        <option value="CASHED">CASHED (Adjust Ledger)</option>
+                        <option value="RETURNED">RETURNED / BOUNCED</option>
+                      </select>
+                    </div>
                   )}
                 </div>
-              </div>
-            )}
-          />
-        </div>
+              )}
+            />
+          </div>
+        )}
       </Card>
 
       {/* Bulk Upload Modal */}
@@ -789,6 +931,78 @@ function VendorDetailsInner() {
             </div>
          </form>
       </Modal>
+      {/* Issue Cheque Modal */}
+      <Modal open={modal === 'issue-cheque'} onClose={() => { setModal(null); setError(''); }} title={`Issue Cheque to ${vendor.name}`}>
+         <form onSubmit={submitIssueCheque} className="space-y-4">
+            {error && <div className="rounded-lg bg-red-50 p-3 text-xs font-bold text-red-600 border border-red-100">{error}</div>}
+
+            <div className="grid grid-cols-1 xs:grid-cols-2 gap-4">
+              <Input
+                label="Cheque Number *"
+                required
+                value={chequeForm.chequeNumber}
+                onChange={e => setChequeForm({...chequeForm, chequeNumber: e.target.value})}
+                placeholder="e.g. CHQ-990812"
+                autoFocus
+              />
+              <Input
+                label="Bank Name *"
+                required
+                value={chequeForm.bankName}
+                onChange={e => setChequeForm({...chequeForm, bankName: e.target.value})}
+                placeholder="e.g. Nabil Bank"
+              />
+            </div>
+
+            <Input
+              label="Cheque Amount (NPR) *"
+              type="number"
+              required
+              min="1"
+              value={chequeForm.amount}
+              onChange={e => setChequeForm({...chequeForm, amount: e.target.value})}
+            />
+
+            <div className="grid grid-cols-1 xs:grid-cols-2 gap-4">
+              <DatePicker
+                label="Issue Date"
+                value={chequeForm.issueDate}
+                onChange={val => setChequeForm({...chequeForm, issueDate: val})}
+              />
+              <DatePicker
+                label="Cash / Maturity Date *"
+                required
+                value={chequeForm.cashDate}
+                onChange={val => setChequeForm({...chequeForm, cashDate: val})}
+              />
+            </div>
+
+            <Select
+              label="Initial Status"
+              value={chequeForm.status}
+              onChange={e => setChequeForm({...chequeForm, status: e.target.value})}
+              options={[
+                { value: 'ISSUED', label: 'ISSUED (Given to Vendor)' },
+                { value: 'COLLECTED', label: 'COLLECTED BY COMPANY' },
+                { value: 'CASHED', label: 'CASHED (Adjust Ledger Now)' },
+                { value: 'RETURNED', label: 'RETURNED / BOUNCED' }
+              ]}
+            />
+
+            <Textarea
+              label="Remarks"
+              value={chequeForm.remarks}
+              onChange={e => setChequeForm({...chequeForm, remarks: e.target.value})}
+              placeholder="Optional notes regarding this cheque..."
+            />
+
+            <div className="flex justify-end gap-2 pt-4">
+               <Button type="button" variant="outline" onClick={() => setModal(null)}>Cancel</Button>
+               <Button type="submit" loading={saving}>Issue Cheque</Button>
+            </div>
+         </form>
+      </Modal>
+
     </div>
   );
 }

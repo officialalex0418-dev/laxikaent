@@ -3,7 +3,9 @@ import mongoose from 'mongoose';
 const chequeSchema = new mongoose.Schema(
   {
     company: { type: mongoose.Schema.Types.ObjectId, ref: 'Company', required: true },
-    distributor: { type: mongoose.Schema.Types.ObjectId, ref: 'Distributor', required: true },
+    distributor: { type: mongoose.Schema.Types.ObjectId, ref: 'Distributor' },
+    vendor: { type: mongoose.Schema.Types.ObjectId, ref: 'Vendor' },
+    partyType: { type: String, enum: ['DISTRIBUTOR', 'VENDOR'], default: 'DISTRIBUTOR' },
     chequeNumber: { type: String, required: true },
     bankName: { type: String, required: true },
     issueDate: { type: Date },
@@ -11,7 +13,7 @@ const chequeSchema = new mongoose.Schema(
     amount: { type: Number, required: true },
     status: {
       type: String,
-      enum: ['ISSUED', 'COLLECTED', 'DEPOSITED', 'CASHED', 'BOUNCED'],
+      enum: ['ISSUED', 'COLLECTED', 'DEPOSITED', 'CASHED', 'BOUNCED', 'RETURNED'],
       default: 'ISSUED'
     },
     remarks: { type: String }
@@ -20,6 +22,7 @@ const chequeSchema = new mongoose.Schema(
 );
 
 chequeSchema.index({ company: 1, distributor: 1 });
+chequeSchema.index({ company: 1, vendor: 1 });
 chequeSchema.index({ cashDate: 1 });
 
 export default mongoose.model('Cheque', chequeSchema);

@@ -65,7 +65,7 @@ export default function InventoryPage() {
   const [featureBlocked, setFeatureBlocked] = useState(false);
 
   const inventorySync = user?.company?.settings?.inventorySync || false;
-  const dateFormat = user?.company?.settings?.dateFormat || 'BS';
+  const dateFormat = user?.company?.settings?.dateFormat || 'AD';
 
   const toggleInventorySync = async () => {
     setUpdatingSync(true);

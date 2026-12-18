@@ -21,7 +21,7 @@ const PERIODS = [
 
 export default function SalesTracker() {
   const { user } = useAuth();
-  const dateFormat = user?.company?.settings?.dateFormat || 'BS';
+  const dateFormat = user?.company?.settings?.dateFormat || 'AD';
   const [analytics, setAnalytics] = useState(null);
   const [sales, setSales] = useState(null);
   const [staffList, setStaffList] = useState([]);

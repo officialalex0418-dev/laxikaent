@@ -27,7 +27,7 @@ async function getPosition() {
 
 export default function StaffAttendance() {
   const { user, refreshUser } = useAuth();
-  const dateFormat = user?.company?.settings?.dateFormat || 'BS';
+  const dateFormat = user?.company?.settings?.dateFormat || 'AD';
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');

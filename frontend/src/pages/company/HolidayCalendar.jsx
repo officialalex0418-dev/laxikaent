@@ -9,7 +9,7 @@ const emptyForm = { name: '', startDate: '', endDate: '', description: '' };
 
 export default function HolidayCalendar() {
   const { user } = useAuth();
-  const dateFormat = user?.company?.settings?.dateFormat || 'BS';
+  const dateFormat = user?.company?.settings?.dateFormat || 'AD';
   const [items, setItems] = useState(null);
   const [modal, setModal] = useState(false);
   const [editing, setEditing] = useState(null);

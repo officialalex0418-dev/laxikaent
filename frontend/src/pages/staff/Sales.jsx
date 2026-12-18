@@ -9,7 +9,7 @@ const emptyRow = { productId: '', productName: '', quantity: 1, sellingPrice: 0,
 
 export default function StaffSales() {
   const { user } = useAuth();
-  const dateFormat = user?.company?.settings?.dateFormat || 'BS';
+  const dateFormat = user?.company?.settings?.dateFormat || 'AD';
   const [sales, setSales] = useState(null);
   const [summary, setSummary] = useState(null);
   const [metadata, setMetadata] = useState({ products: [], customers: [] });

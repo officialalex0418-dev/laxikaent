@@ -8,7 +8,7 @@ import { adToBs, getBsMonthInfo, bsToAd } from '@/lib/nepaliDate';
 
 export default function AttendancePage() {
   const { user } = useAuth();
-  const dateFormat = user?.company?.settings?.dateFormat || 'BS';
+  const dateFormat = user?.company?.settings?.dateFormat || 'AD';
   const [data, setData] = useState(null);
   const [page, setPage] = useState(1);
   const [date, setDate] = useState(todayStr());

@@ -12,7 +12,7 @@ import { adToBs } from '@/lib/nepaliDate';
 
 export default function TargetsPage() {
   const { user } = useAuth();
-  const dateFormat = user?.company?.settings?.dateFormat || 'BS';
+  const dateFormat = user?.company?.settings?.dateFormat || 'AD';
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [staff, setStaff] = useState([]);

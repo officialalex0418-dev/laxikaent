@@ -24,7 +24,7 @@ const formatDisplayMoney = (val, maxDecimals = 3) => {
 
 export default function StockistAccountManager() {
   const { user } = useAuth();
-  const dateFormat = user?.company?.settings?.dateFormat || user?.stockist?.settings?.dateFormat || 'BS';
+  const dateFormat = user?.company?.settings?.dateFormat || user?.stockist?.settings?.dateFormat || 'AD';
 
   // Tabs: 'dashboard' | 'analytics' | 'payments' | 'expenses'
   const [activeTab, setActiveTab] = useState('dashboard');

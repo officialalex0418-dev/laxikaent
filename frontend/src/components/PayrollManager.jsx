@@ -22,7 +22,7 @@ const emptyForm = {
 
 export default function PayrollManager({ scope }) {
   const { user } = useAuth();
-  const dateFormat = user?.company?.settings?.dateFormat || 'BS';
+  const dateFormat = user?.company?.settings?.dateFormat || 'AD';
   const [data, setData] = useState(null);
   const [page, setPage] = useState(1);
   const [month, setMonth] = useState(() => {

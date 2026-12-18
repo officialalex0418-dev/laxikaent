@@ -12,7 +12,7 @@ export default function LiveClock({ className, showIcon = true }) {
     return () => clearInterval(timer);
   }, []);
 
-  const dateFormat = user?.company?.settings?.dateFormat || 'BS';
+  const dateFormat = user?.company?.settings?.dateFormat || 'AD';
   const displayDate = formatDate(now, dateFormat);
   const displayDay = new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(now);
 

@@ -67,7 +67,7 @@ function VendorDetailsInner() {
   const [purchaseVatPct, setPurchaseVatPct] = useState(0);
   const [billNumber, setBillNumber] = useState('');
   const [billDate, setBillDate] = useState('');
-  const dateFormat = user?.company?.settings?.dateFormat || user?.stockist?.settings?.dateFormat || 'BS';
+  const dateFormat = user?.company?.settings?.dateFormat || user?.stockist?.settings?.dateFormat || 'AD';
 
   const vendor = data?.vendor || {};
   const purchases = data?.purchases || [];

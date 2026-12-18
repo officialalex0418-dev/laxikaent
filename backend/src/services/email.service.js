@@ -23,25 +23,27 @@ function baseTemplate({ title, bodyHtml, ctaText, ctaUrl }) {
   if (!appName || appName === 'Business Sarthi') appName = 'Laxika Enterprises';
   if (!tagline || tagline === 'Driving Business Forward') tagline = 'Trading * Distribution * Growth';
 
-  const logoUrl = globalBranding.logoUrl;
+  // Only use logoUrl if it is a clean HTTP/HTTPS URL (exclude base64 data URIs to prevent Gmail clipping)
+  const validLogo = (globalBranding.logoUrl && globalBranding.logoUrl.startsWith('http')) ? globalBranding.logoUrl : null;
+
   return `
-  <div style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:#f8fafc;padding:40px 20px;">
-    <div style="max-width:600px;margin:auto;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,0.05);border:1px solid #e2e8f0;">
-      <div style="background:#2563eb;padding:32px;text-align:center;">
-        ${logoUrl ? `<img src="${logoUrl}" alt="${appName}" style="max-height:60px;margin-bottom:12px;" /><br/>` : ''}
-        <h1 style="color:#ffffff;margin:0;font-size:24px;letter-spacing:-0.025em;">${appName}</h1>
-        <p style="color:#93c5fd;margin:4px 0 0 0;font-size:12px;text-transform:uppercase;letter-spacing:1px;">${tagline}</p>
+  <div style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:#f8fafc;padding:30px 15px;">
+    <div style="max-width:580px;margin:auto;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,0.05);border:1px solid #e2e8f0;">
+      <div style="background:#2563eb;padding:28px 24px;text-align:center;">
+        ${validLogo ? `<img src="${validLogo}" alt="${appName}" style="max-height:50px;margin-bottom:10px;" /><br/>` : ''}
+        <h1 style="color:#ffffff;margin:0;font-size:22px;font-weight:800;letter-spacing:-0.025em;">${appName}</h1>
+        <p style="color:#bfdbfe;margin:4px 0 0 0;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1.5px;">${tagline}</p>
       </div>
-      <div style="padding:40px 32px;">
-        <h2 style="margin-top:0;color:#1e293b;font-size:20px;font-weight:700;">${title}</h2>
-        <div style="color:#475569;font-size:16px;line-height:1.6;margin-top:16px;">${bodyHtml}</div>
+      <div style="padding:32px 24px;">
+        <h2 style="margin-top:0;color:#1e293b;font-size:18px;font-weight:700;">${title}</h2>
+        <div style="color:#475569;font-size:15px;line-height:1.6;margin-top:14px;">${bodyHtml}</div>
         ${ctaUrl ? `
-          <div style="margin-top:32px;text-align:center;">
-            <a href="${ctaUrl}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;padding:14px 32px;border-radius:8px;font-weight:600;font-size:16px;">${ctaText}</a>
+          <div style="margin-top:28px;text-align:center;">
+            <a href="${ctaUrl}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:600;font-size:15px;">${ctaText}</a>
           </div>` : ''}
       </div>
-      <div style="padding:24px 32px;background:#f1f5f9;border-top:1px solid #e2e8f0;text-align:center;">
-        <p style="margin:0;color:#94a3b8;font-size:13px;">
+      <div style="padding:20px 24px;background:#f1f5f9;border-top:1px solid #e2e8f0;text-align:center;">
+        <p style="margin:0;color:#94a3b8;font-size:12px;">
           © ${new Date().getFullYear()} ${appName}. All rights reserved.<br/>
           Trading * Distribution * Growth
         </p>
@@ -50,12 +52,14 @@ function baseTemplate({ title, bodyHtml, ctaText, ctaUrl }) {
   </div>`;
 }
 
-export async function sendEmail({ to, subject, title, bodyHtml, ctaText, ctaUrl, attachments }) {
+export async function sendEmail({ from, to, subject, title, bodyHtml, ctaText, ctaUrl, attachments }) {
   const html = baseTemplate({ title: title || subject, bodyHtml, ctaText, ctaUrl });
+
+  const defaultFrom = 'Laxika Enterprises <onboarding@laxikaenterprises.com.np>';
+  const fromEmail = from || process.env.EMAIL_FROM || defaultFrom;
 
   // --- METHOD 1: RESEND API (Primary for Architecture) ---
   const RESEND_API_KEY = process.env.RESEND_API_KEY;
-  const fromEmail = process.env.EMAIL_FROM || 'Laxika Enterprises <onboarding@resend.dev>';
 
   if (RESEND_API_KEY) {
     try {
@@ -80,7 +84,7 @@ export async function sendEmail({ to, subject, title, bodyHtml, ctaText, ctaUrl,
       });
       const result = await response.json();
       if (response.ok) {
-        console.log(`📧 Email sent via Resend API to ${to}`);
+        console.log(`📧 Email sent via Resend API from ${fromEmail} to ${to}`);
         return result;
       }
       console.error(`❌ Resend Error: ${result.message}`);
@@ -108,6 +112,19 @@ export async function sendEmail({ to, subject, title, bodyHtml, ctaText, ctaUrl,
       }
 
       const info = await transporter.sendMail({
+        from: fromEmail,
+        to,
+        subject,
+        html,
+        attachments: attachments?.map(a => ({ filename: a.filename, content: a.content })),
+      });
+
+      console.log(`📧 Email sent via SMTP: ${info.messageId}`);
+      return info;
+    } catch (e) {
+      console.error(`📧 SMTP failed:`, e.message);
+    }
+  }
         from: env.smtp.from || 'Laxika Enterprises <accounts@laxikaenterprises.com.np>',
         to,
         subject,
@@ -331,6 +348,7 @@ export const emails = {
 
   outletCreated: (to, { outletName, contactPerson, phone, companyName }) =>
     sendEmail({
+      from: 'Laxika Enterprises <onboarding@laxikaenterprises.com.np>',
       to,
       subject: `Welcome to Laxika Enterprises Family! 🎉`,
       title: `Welcome to the Laxika Enterprises Family!`,
@@ -351,6 +369,7 @@ export const emails = {
 
   monthlyLedger: (to, { outletName, monthYear, companyName, pdfBuffer }) =>
     sendEmail({
+      from: 'Laxika Enterprises Accounts <accounts@laxikaenterprises.com.np>',
       to,
       subject: `Monthly Account Statement (${monthYear}) - ${outletName}`,
       title: `Monthly Transaction Ledger — ${monthYear}`,

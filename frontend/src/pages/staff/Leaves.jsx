@@ -7,7 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 
 export default function StaffLeaves() {
   const { user } = useAuth();
-  const dateFormat = user?.company?.settings?.dateFormat || 'BS';
+  const dateFormat = user?.company?.settings?.dateFormat || 'AD';
   const [data, setData] = useState(null);
   const [modal, setModal] = useState(false);
   const [form, setForm] = useState({ type: 'PAID', fromDate: '', toDate: '', reason: '' });

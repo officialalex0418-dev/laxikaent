@@ -54,7 +54,7 @@ export default function DistributorDetails() {
   const [uploading, setUploading] = useState(false);
   const [bulkFile, setBulkFile] = useState(null);
   const [error, setError] = useState('');
-  const dateFormat = user?.company?.settings?.dateFormat || 'BS';
+  const dateFormat = user?.company?.settings?.dateFormat || 'AD';
   const printRef = useRef();
 
   const load = useCallback(async () => {

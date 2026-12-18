@@ -9,7 +9,7 @@ import { useAuth } from '@/context/AuthContext';
 
 export default function LiveTracking() {
   const { user } = useAuth();
-  const dateFormat = user?.company?.settings?.dateFormat || 'BS';
+  const dateFormat = user?.company?.settings?.dateFormat || 'AD';
   const [tab, setTab] = useState('live'); // live | route | heatmap
   const [markers, setMarkers] = useState([]);
   const [focusedStaffId, setFocusedStaffId] = useState(null);

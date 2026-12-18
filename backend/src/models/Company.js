@@ -34,7 +34,7 @@ const companySchema = new mongoose.Schema(
       workStartTime: { type: String, default: '09:00' }, // used for late detection
       workEndTime: { type: String, default: '18:00' },
       lateGraceMinutes: { type: Number, default: 15 },
-      dateFormat: { type: String, enum: ['AD', 'BS'], default: 'BS' },
+      dateFormat: { type: String, enum: ['AD', 'BS'], default: 'AD' },
       language: { type: String, enum: ['English', 'Nepali'], default: 'English' },
       inventorySync: { type: Boolean, default: false },
     },

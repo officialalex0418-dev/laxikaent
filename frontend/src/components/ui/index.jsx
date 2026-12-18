@@ -95,7 +95,7 @@ export const Textarea = ({ label, className, ...props }) => (
 
 export const DatePicker = ({ label, value, onChange, className, position = 'bottom', ...props }) => {
   const { user } = useAuth();
-  const format = user?.company?.settings?.dateFormat || 'BS';
+  const format = user?.company?.settings?.dateFormat || 'AD';
   const [show, setShow] = useState(false);
   const [coords, setCoords] = useState({ top: 0, left: 0 });
   const [typedValue, setTypedValue] = useState(''); // Buffer for manual typing
@@ -285,7 +285,7 @@ const BSCalendarInternal = ({ value, onSelect }) => {
 
 export const MonthPicker = ({ label, value, onChange, className, max }) => {
   const { user } = useAuth();
-  const format = user?.company?.settings?.dateFormat || 'BS';
+  const format = user?.company?.settings?.dateFormat || 'AD';
 
   if (format !== 'BS') {
     return (

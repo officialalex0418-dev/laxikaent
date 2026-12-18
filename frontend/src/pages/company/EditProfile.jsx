@@ -53,7 +53,7 @@ export default function CompanyEditProfile() {
     registrationNumber: '',
     checkInRadiusMeters: 200,
     settings: {
-      dateFormat: 'BS',
+      dateFormat: 'AD',
       language: 'English',
     },
   });

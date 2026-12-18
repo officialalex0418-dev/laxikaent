@@ -10,7 +10,7 @@ import { adToBs, bsToAd } from '@/lib/nepaliDate';
 export default function SalesStatistics() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const dateFormat = user?.company?.settings?.dateFormat || user?.stockist?.settings?.dateFormat || 'BS';
+  const dateFormat = user?.company?.settings?.dateFormat || user?.stockist?.settings?.dateFormat || 'AD';
 
   const [activeTab, setActiveTab] = useState('dashboard'); // 'dashboard' | 'vendor'
   const [fromDate, setFromDate] = useState('');

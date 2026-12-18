@@ -32,7 +32,7 @@ const stockistSchema = new mongoose.Schema(
       timezone: { type: String, default: 'Asia/Kathmandu' },
       currency: { type: String, default: 'NPR' },
       language: { type: String, enum: ['English', 'Nepali'], default: 'English' },
-      dateFormat: { type: String, enum: ['AD', 'BS'], default: 'BS' },
+      dateFormat: { type: String, enum: ['AD', 'BS'], default: 'AD' },
     },
   },
   { timestamps: true }

@@ -21,7 +21,7 @@ export default function Distributors() {
 
   const [data, setData] = useState(null);
   const [analytics, setAnalytics] = useState(null);
-  const dateFormat = user?.company?.settings?.dateFormat || 'BS';
+  const dateFormat = user?.company?.settings?.dateFormat || 'AD';
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [modal, setModal] = useState(null); // 'form' | 'payment' | 'ledger' | 'cheque' | 'upcoming-cheques'

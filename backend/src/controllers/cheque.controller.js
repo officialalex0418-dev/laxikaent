@@ -64,7 +64,7 @@ export const updateCheque = asyncHandler(async (req, res) => {
         vendor: cheque.vendor,
         amount: cheque.amount,
         method: 'CHEQUE',
-        paymentDate: cheque.cashDate || new Date(),
+        paymentDate: new Date(),
         chequeDetails: {
           number: cheque.chequeNumber,
           bankName: cheque.bankName,

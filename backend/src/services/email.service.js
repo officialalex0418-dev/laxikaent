@@ -125,19 +125,6 @@ export async function sendEmail({ from, to, subject, title, bodyHtml, ctaText, c
       console.error(`📧 SMTP failed:`, e.message);
     }
   }
-        from: env.smtp.from || 'Laxika Enterprises <accounts@laxikaenterprises.com.np>',
-        to,
-        subject,
-        html,
-        attachments: attachments?.map(a => ({ filename: a.filename, content: a.content })),
-      });
-
-      console.log(`📧 Email sent via SMTP: ${info.messageId}`);
-      return info;
-    } catch (e) {
-      console.error(`📧 SMTP failed:`, e.message);
-    }
-  }
 
   console.warn(`📧 [email skipped] No SMTP credentials or Resend API Key found.`);
 }

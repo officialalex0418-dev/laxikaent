@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Plus, Eye, Edit, Trash2, FileText, Search, X, Printer } from 'lucide-react';
 import { api } from '@/api/client';
-import { Card, Button, Input, Modal, Table, Spinner, Pagination, EmptyState, Badge, Select } from '@/components/ui';
+import { Card, Button, Input, Modal, Table, Spinner, Pagination, EmptyState, Badge, Select, Checkbox } from '@/components/ui';
 import { formatMoney, formatDateTime } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 import { DatePicker } from '@/components/ui';
@@ -23,8 +23,9 @@ export default function SalesInvoiceList() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  // Form State (Matching Inventory/Purchase Form layout)
+  // Form State (Matching Inventory Section Sales Invoice Form)
   const [invoiceDistributorId, setInvoiceDistributorId] = useState('');
+  const [invoicePaymentMethod, setInvoicePaymentMethod] = useState('Cash');
   const [invoiceNumber, setInvoiceNumber] = useState('');
   const [invoiceDate, setInvoiceDate] = useState('');
   const [invoiceDiscountPct, setInvoiceDiscountPct] = useState(0);
@@ -97,6 +98,7 @@ export default function SalesInvoiceList() {
 
   const resetForm = () => {
     setInvoiceDistributorId('');
+    setInvoicePaymentMethod('Cash');
     setInvoiceNumber('');
     setInvoiceDate('');
     setInvoiceDiscountPct(0);
@@ -110,7 +112,7 @@ export default function SalesInvoiceList() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!invoiceDistributorId) {
-      setError('Please select an outlet / distributor');
+      setError('Please select an outlet');
       return;
     }
     setSaving(true);
@@ -119,6 +121,7 @@ export default function SalesInvoiceList() {
       const totals = calculateInvoiceTotals();
       const payload = {
         distributor: invoiceDistributorId,
+        paymentMethod: invoicePaymentMethod,
         invoiceNumber,
         invoiceDate,
         items: invoiceRows,
@@ -219,6 +222,7 @@ export default function SalesInvoiceList() {
                       onClick={() => {
                         setSelectedInvoice(inv);
                         setInvoiceDistributorId(inv.distributor?._id || inv.distributor || '');
+                        setInvoicePaymentMethod(inv.paymentMethod || 'Cash');
                         setInvoiceNumber(inv.invoiceNumber || inv.billNumber || '');
                         setInvoiceDate(inv.invoiceDate || '');
                         setInvoiceDiscountPct(inv.discountPct || 0);
@@ -299,14 +303,14 @@ export default function SalesInvoiceList() {
         )}
       </Modal>
 
-      {/* Create / Edit Sales Invoice Modal (Full Wide Form matching Inventory section) */}
-      <Modal open={modal === 'create' || modal === 'edit'} onClose={() => setModal(null)} title={modal === 'edit' ? 'Edit Sales Invoice' : 'New Sales Invoice'} wide>
+      {/* Create / Edit Sales Invoice Modal (Matching Inventory Form Design 100%) */}
+      <Modal open={modal === 'create' || modal === 'edit'} onClose={() => setModal(null)} title={modal === 'edit' ? 'Edit Sales Invoice' : 'Create Sales Invoice'} wide>
         {error && <div className="mb-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-600">{error}</div>}
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-end bg-slate-50 dark:bg-slate-900/30 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-inner">
+          <div className="grid grid-cols-1 gap-6 bg-slate-50 dark:bg-slate-900/30 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-inner">
             <div className="space-y-1">
               <Select
-                label="Select Outlet / Distributor *"
+                label="Outlet Name *"
                 value={invoiceDistributorId}
                 onChange={e => setInvoiceDistributorId(e.target.value)}
                 options={[
@@ -317,91 +321,69 @@ export default function SalesInvoiceList() {
                 className="h-11"
               />
             </div>
-            {invoiceDistributorId && (
-              <div className="text-xs space-y-1.5 p-4 bg-white dark:bg-slate-800 rounded-xl border shadow-sm flex flex-col justify-center min-h-[68px]">
-                {(() => {
-                  const o = outlets.find(x => x._id === invoiceDistributorId);
-                  return o ? (
-                    <>
-                      <div className="flex justify-between">
-                        <span className="text-slate-400 font-medium">Phone</span>
-                        <span className="font-bold">{o.phone || 'N/A'}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-400 font-medium">PAN / VAT</span>
-                        <span className="font-bold">{o.panVat || 'N/A'}</span>
-                      </div>
-                    </>
-                  ) : null;
-                })()}
-              </div>
-            )}
-          </div>
 
-          <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-            <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider flex items-center gap-2">
-              <FileText className="h-4 w-4 text-primary-500" /> Invoice Details
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Input
-                label="Invoice NO"
-                placeholder="e.g. INV-2026-001"
-                value={invoiceNumber}
-                onChange={e => setInvoiceNumber(e.target.value)}
-                className="h-11"
-              />
-              <DatePicker
-                label="Invoice Issue Date"
-                value={invoiceDate}
-                onChange={val => setInvoiceDate(val)}
-                className="h-11"
-                position="bottom"
-              />
+            <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border shadow-sm">
+              <p className="text-sm font-bold text-slate-700 dark:text-slate-200 mb-3">Payment Method *</p>
+              <div className="flex flex-wrap gap-6">
+                {['Cash', 'Online/QR', 'Cheque', 'Credit'].map(method => (
+                  <Checkbox
+                    key={method}
+                    label={method}
+                    checked={invoicePaymentMethod === method}
+                    onChange={() => setInvoicePaymentMethod(method)}
+                    className="scale-110"
+                  />
+                ))}
+              </div>
             </div>
           </div>
 
           <div className="space-y-4">
-            <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider">Invoice Items</h3>
             {invoiceRows.map((row, idx) => (
               <div key={idx} className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3 relative">
                 <div className="flex gap-4">
                   <div className="flex-[2]">
                     <Select
                       label="Product Name"
-                      className="w-full h-10"
+                      className="w-full h-10 text-sm"
                       value={row.productId}
                       onChange={(e) => {
                         const prod = allProducts.find(p => p._id === e.target.value);
                         updateInvoiceRow(idx, 'productId', e.target.value);
                         updateInvoiceRow(idx, 'productName', prod?.productName || prod?.name || '');
+                        updateInvoiceRow(idx, 'batch', prod?.batchNumber || prod?.batch || '');
                         if (prod) {
                           updateInvoiceRow(idx, 'price', prod.mrp || prod.price || 0);
                           updateInvoiceRow(idx, 'mrp', prod.mrp || 0);
-                          updateInvoiceRow(idx, 'batch', prod.batchNumber || prod.batch || '');
                         }
                       }}
                       options={[
                         { value: '', label: 'Select product...' },
                         ...allProducts.map(p => ({
                           value: p._id,
-                          label: `${p.productName || p.name} ${p.batchNumber ? `(Batch: ${p.batchNumber})` : ''}`
+                          label: `${p.productName || p.name}`
                         }))
                       ]}
                       required
                     />
                   </div>
                   <div className="flex-1">
-                    <Input label="Batch NO" value={row.batch} onChange={e => updateInvoiceRow(idx, 'batch', e.target.value)} placeholder="Batch" className="h-10" />
+                    <Input label="Batch NO" value={row.batch} onChange={e => updateInvoiceRow(idx, 'batch', e.target.value)} placeholder="Batch" className="h-10 text-sm" />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 xs:grid-cols-5 gap-3">
-                  <Input label="Selling Rate" type="number" min="0" step="0.01" value={row.price} onChange={e => updateInvoiceRow(idx, 'price', e.target.value)} required className="h-10" />
-                  <Input label="MRP" type="number" min="0" step="0.01" value={row.mrp} onChange={e => updateInvoiceRow(idx, 'mrp', e.target.value)} className="h-10" />
-                  <Input label="QTY" type="number" min="1" value={row.quantity} onChange={e => updateInvoiceRow(idx, 'quantity', e.target.value)} required className="h-10" />
-                  <div className="space-y-1.5 col-span-2 xs:col-span-2">
-                    <span className="block text-xs font-bold text-slate-400 uppercase">Amount</span>
+                <div className="grid grid-cols-2 xs:grid-cols-4 gap-3">
+                  <div className="space-y-1.5">
+                    <span className="block text-xs font-bold text-slate-400 uppercase">MRP</span>
                     <div className="h-10 px-3 flex items-center bg-slate-50 dark:bg-slate-800 rounded-lg border text-sm font-semibold">
+                      {formatMoney(row.mrp)}
+                    </div>
+                  </div>
+                  <Input label="Unit Price" type="number" min="0" step="0.01" value={row.price} onChange={e => updateInvoiceRow(idx, 'price', e.target.value)} required className="h-10 text-sm" />
+                  <Input label="QTY" type="number" min="1" value={row.quantity} onChange={e => updateInvoiceRow(idx, 'quantity', e.target.value)} required className="h-10 text-sm" />
+                  <div className="space-y-1.5">
+                    <span className="block text-xs font-bold text-slate-400 uppercase">Amount</span>
+                    <div className="h-10 px-3 flex items-center bg-primary-50 dark:bg-primary-900/10 rounded-lg border border-primary-100 dark:border-primary-900/30 text-sm font-black text-primary-600">
                       {formatMoney(row.amount)}
                     </div>
                   </div>
@@ -418,12 +400,12 @@ export default function SalesInvoiceList() {
 
           <div className="flex flex-col md:flex-row justify-between items-start gap-6 border-t pt-6">
             <Button type="button" variant="outline" size="sm" onClick={addInvoiceRow} className="w-full sm:w-auto">
-              <Plus className="h-4 w-4 mr-1" /> Add Product
+              + Add Product
             </Button>
 
             <div className="w-full md:w-80 bg-slate-50 dark:bg-slate-900/50 p-4 rounded-xl border space-y-3">
               <div className="flex justify-between text-sm">
-                <span className="text-slate-500 font-medium">Subtotal Amount:</span>
+                <span className="text-slate-500 font-medium">Total Amount:</span>
                 <span className="font-bold">{formatMoney(calculateInvoiceTotals().totalAmount)}</span>
               </div>
 

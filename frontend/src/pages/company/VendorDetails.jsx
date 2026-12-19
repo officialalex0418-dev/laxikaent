@@ -224,7 +224,7 @@ function VendorDetailsInner() {
         item.type,
         `"${item.ref || ''}"`,
         item.type === 'PURCHASE' ? item.amount : 0,
-        item.type === 'PAYMENT' ? item.amount : 0
+        item.type !== 'PURCHASE' ? item.amount : 0
       ];
       csvRows.push(row.join(','));
     }
@@ -512,16 +512,24 @@ function VendorDetailsInner() {
                     {item.type === 'PURCHASE' ? `+ ${formatMoney(item.amount)}` : ''}
                   </td>
                   <td className="table-td text-emerald-600 font-medium">
-                    {item.type === 'PAYMENT' ? `- ${formatMoney(item.amount)}` : ''}
+                    {item.type !== 'PURCHASE' ? `- ${formatMoney(item.amount)}` : ''}
                   </td>
                   <td className="table-td">
-                    <Badge color={item.type === 'PURCHASE' ? 'blue' : 'green'}>Recorded</Badge>
+                    <Badge color={
+                      item.type === 'PURCHASE' ? 'blue' :
+                      item.type === 'PURCHASE_RETURN' ? 'amber' :
+                      item.type === 'VENDOR_ADJUSTMENT' ? 'purple' : 'green'
+                    }>
+                      {item.type === 'PURCHASE' ? 'Purchase' : item.type === 'PURCHASE_RETURN' ? 'Return' : item.type === 'VENDOR_ADJUSTMENT' ? 'Adjustment' : 'Payment'}
+                    </Badge>
                   </td>
                   <td className="table-td no-print">
                     <div className="flex gap-1">
-                      <button type="button" onClick={() => startEdit(item)} className="text-blue-500 hover:bg-blue-50 p-1.5 rounded">
-                        <Edit className="h-4 w-4" />
-                      </button>
+                      {item.type !== 'PURCHASE_RETURN' && (
+                        <button type="button" onClick={() => startEdit(item)} className="text-blue-500 hover:bg-blue-50 p-1.5 rounded">
+                          <Edit className="h-4 w-4" />
+                        </button>
+                      )}
                       {item.type === 'PAYMENT' && (
                         <button type="button" onClick={() => deletePayment(item.id)} className="text-red-500 hover:bg-red-50 p-1.5 rounded">
                           <Trash2 className="h-4 w-4" />
@@ -538,7 +546,13 @@ function VendorDetailsInner() {
                       <p className="text-[10px] font-bold uppercase text-slate-400">{formatDateTime(item.date, dateFormat)}</p>
                       <p className="font-bold text-xs uppercase">{item.type} {item.ref && `· ${item.ref}`}</p>
                     </div>
-                    <Badge color={item.type === 'PURCHASE' ? 'blue' : 'green'}>{item.type === 'PURCHASE' ? 'Purchase' : 'Payment'}</Badge>
+                    <Badge color={
+                      item.type === 'PURCHASE' ? 'blue' :
+                      item.type === 'PURCHASE_RETURN' ? 'amber' :
+                      item.type === 'VENDOR_ADJUSTMENT' ? 'purple' : 'green'
+                    }>
+                      {item.type === 'PURCHASE' ? 'Purchase' : item.type === 'PURCHASE_RETURN' ? 'Return' : item.type === 'VENDOR_ADJUSTMENT' ? 'Adjustment' : 'Payment'}
+                    </Badge>
                   </div>
                   <div className="flex justify-between items-end">
                      <div>

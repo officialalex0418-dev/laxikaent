@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { LocalNotifications } from '@capacitor/local-notifications';
@@ -16,72 +16,72 @@ import { getRoleHome } from '@/lib/utils';
 import DashboardLayout from '@/layouts/DashboardLayout';
 import SplashScreen from '@/components/SplashScreen/SplashScreen';
 
-// Auth
-import Login from '@/pages/auth/Login';
-import ForgotPassword from '@/pages/auth/ForgotPassword';
-import ResetPassword from '@/pages/auth/ResetPassword';
+// Auth - Code-split for optimal page load speed
+const Login = lazy(() => import('@/pages/auth/Login'));
+const ForgotPassword = lazy(() => import('@/pages/auth/ForgotPassword'));
+const ResetPassword = lazy(() => import('@/pages/auth/ResetPassword'));
 
 // Super Admin
-import SuperAdminDashboard from '@/pages/superadmin/SuperAdminDashboard';
-import AdminEmployeeDashboard from '@/pages/superadmin/AdminEmployeeDashboard';
-import Stockists from '@/pages/superadmin/Stockists';
-import Packages from '@/pages/superadmin/Packages';
-import PackageHub from '@/pages/superadmin/PackageHub';
-import SystemEmployees from '@/pages/superadmin/SystemEmployees';
-import StockistEmployees from '@/pages/superadmin/StockistEmployees';
-import EmployeeHub from '@/pages/superadmin/EmployeeHub';
-import AuditLogs from '@/pages/superadmin/AuditLogs';
-import AdminSettings from '@/pages/superadmin/AdminSettings';
+const SuperAdminDashboard = lazy(() => import('@/pages/superadmin/SuperAdminDashboard'));
+const AdminEmployeeDashboard = lazy(() => import('@/pages/superadmin/AdminEmployeeDashboard'));
+const Stockists = lazy(() => import('@/pages/superadmin/Stockists'));
+const Packages = lazy(() => import('@/pages/superadmin/Packages'));
+const PackageHub = lazy(() => import('@/pages/superadmin/PackageHub'));
+const SystemEmployees = lazy(() => import('@/pages/superadmin/SystemEmployees'));
+const StockistEmployees = lazy(() => import('@/pages/superadmin/StockistEmployees'));
+const EmployeeHub = lazy(() => import('@/pages/superadmin/EmployeeHub'));
+const AuditLogs = lazy(() => import('@/pages/superadmin/AuditLogs'));
+const AdminSettings = lazy(() => import('@/pages/superadmin/AdminSettings'));
 
 // Shared / Company pages used by stockist & staff
-import StaffList from '@/pages/company/StaffList';
-import LiveTracking from '@/pages/company/LiveTracking';
-import InventoryPage from '@/pages/company/Inventory';
-import Distributors from '@/pages/company/Distributors';
-import DistributorDetails from '@/pages/company/DistributorDetails';
-import CompanyCustomers from '@/pages/company/Customers';
-import Vendors from '@/pages/company/Vendors';
-import VendorDetails from '@/pages/company/VendorDetails';
-import CompanyPayroll from '@/pages/company/Payroll';
-import SalesTracker from '@/pages/company/SalesTracker';
-import StockistDispatchPayment from '@/pages/stockist/StockistDispatchPayment';
-import Reports from '@/pages/company/Reports';
-import Leaves from '@/pages/company/Leaves';
-import AttendancePage from '@/pages/company/Attendance';
-import CompanySettings from '@/pages/company/Settings';
-import CompanyEditProfile from '@/pages/company/EditProfile';
-import CompanyConfiguration from '@/pages/company/Configuration';
-import CompanyDesignations from '@/pages/company/Designations';
-import CompanyBranches from '@/pages/company/Branches';
-import CompanyShifts from '@/pages/company/Shifts';
-import CompanyTargets from '@/pages/company/Targets';
-import CompanyDepartments from '@/pages/company/Departments';
-import CompanyLeavesConfig from '@/pages/company/LeavesConfig';
-import HolidayCalendar from '@/pages/company/HolidayCalendar';
-import LinkStockist from '@/pages/company/LinkStockist';
-import LinkVendor from '@/pages/company/LinkVendor';
-import Chat from '@/pages/shared/Complaints';
+const StaffList = lazy(() => import('@/pages/company/StaffList'));
+const LiveTracking = lazy(() => import('@/pages/company/LiveTracking'));
+const InventoryPage = lazy(() => import('@/pages/company/Inventory'));
+const Distributors = lazy(() => import('@/pages/company/Distributors'));
+const DistributorDetails = lazy(() => import('@/pages/company/DistributorDetails'));
+const CompanyCustomers = lazy(() => import('@/pages/company/Customers'));
+const Vendors = lazy(() => import('@/pages/company/Vendors'));
+const VendorDetails = lazy(() => import('@/pages/company/VendorDetails'));
+const CompanyPayroll = lazy(() => import('@/pages/company/Payroll'));
+const SalesTracker = lazy(() => import('@/pages/company/SalesTracker'));
+const StockistDispatchPayment = lazy(() => import('@/pages/stockist/StockistDispatchPayment'));
+const Reports = lazy(() => import('@/pages/company/Reports'));
+const Leaves = lazy(() => import('@/pages/company/Leaves'));
+const AttendancePage = lazy(() => import('@/pages/company/Attendance'));
+const CompanySettings = lazy(() => import('@/pages/company/Settings'));
+const CompanyEditProfile = lazy(() => import('@/pages/company/EditProfile'));
+const CompanyConfiguration = lazy(() => import('@/pages/company/Configuration'));
+const CompanyDesignations = lazy(() => import('@/pages/company/Designations'));
+const CompanyBranches = lazy(() => import('@/pages/company/Branches'));
+const CompanyShifts = lazy(() => import('@/pages/company/Shifts'));
+const CompanyTargets = lazy(() => import('@/pages/company/Targets'));
+const CompanyDepartments = lazy(() => import('@/pages/company/Departments'));
+const CompanyLeavesConfig = lazy(() => import('@/pages/company/LeavesConfig'));
+const HolidayCalendar = lazy(() => import('@/pages/company/HolidayCalendar'));
+const LinkStockist = lazy(() => import('@/pages/company/LinkStockist'));
+const LinkVendor = lazy(() => import('@/pages/company/LinkVendor'));
+const Chat = lazy(() => import('@/pages/shared/Complaints'));
 
 // Staff
-import CompanyEmployeeDashboard from '@/pages/company/CompanyEmployeeDashboard';
+const CompanyEmployeeDashboard = lazy(() => import('@/pages/company/CompanyEmployeeDashboard'));
 
 // Stockist
-import StockistOwnerDashboard from '@/pages/stockist/StockistOwnerDashboard';
-import StockistEmployeeDashboard from '@/pages/stockist/StockistEmployeeDashboard';
-import StockistAccountManager from '@/pages/stockist/StockistAccountManager';
-import SalesStatistics from '@/pages/stockist/SalesStatistics';
-import StaffAttendance from '@/pages/staff/Attendance';
-import StaffLeaves from '@/pages/staff/Leaves';
-import StaffCustomers from '@/pages/staff/Customers';
-import StaffSales from '@/pages/staff/Sales';
-import StaffPayroll from '@/pages/staff/Payroll';
-import StaffProfile from '@/pages/staff/Profile';
-import EditProfile from '@/pages/staff/EditProfile';
-import ChangePassword from '@/pages/auth/ChangePassword';
-import TicketList from '@/pages/support/TicketList';
-import TicketDetail from '@/pages/support/TicketDetail';
-import SalesReturnList from '@/pages/shared/SalesReturnList';
-import PurchaseReturnList from '@/pages/shared/PurchaseReturnList';
+const StockistOwnerDashboard = lazy(() => import('@/pages/stockist/StockistOwnerDashboard'));
+const StockistEmployeeDashboard = lazy(() => import('@/pages/stockist/StockistEmployeeDashboard'));
+const StockistAccountManager = lazy(() => import('@/pages/stockist/StockistAccountManager'));
+const SalesStatistics = lazy(() => import('@/pages/stockist/SalesStatistics'));
+const StaffAttendance = lazy(() => import('@/pages/staff/Attendance'));
+const StaffLeaves = lazy(() => import('@/pages/staff/Leaves'));
+const StaffCustomers = lazy(() => import('@/pages/staff/Customers'));
+const StaffSales = lazy(() => import('@/pages/staff/Sales'));
+const StaffPayroll = lazy(() => import('@/pages/staff/Payroll'));
+const StaffProfile = lazy(() => import('@/pages/staff/Profile'));
+const EditProfile = lazy(() => import('@/pages/staff/EditProfile'));
+const ChangePassword = lazy(() => import('@/pages/auth/ChangePassword'));
+const TicketList = lazy(() => import('@/pages/support/TicketList'));
+const TicketDetail = lazy(() => import('@/pages/support/TicketDetail'));
+const SalesReturnList = lazy(() => import('@/pages/shared/SalesReturnList'));
+const PurchaseReturnList = lazy(() => import('@/pages/shared/PurchaseReturnList'));
 
 function Protected({ roles, children }) {
   const { user, loading } = useAuth();
@@ -127,6 +127,7 @@ const stockistNav = [
   { to: '/stockist/payroll', label: 'My Payroll', icon: Wallet },
   { to: '/stockist/accounts', label: 'Account Manager', icon: Calculator },
   { to: '/stockist/staff', label: 'Employee', icon: Users },
+  { to: '/stockist/tracking', label: 'Live Tracking', icon: MapPin },
   { to: '/stockist/sales', label: 'Order Management', icon: TrendingUp },
   { to: '/stockist/sales-return', label: 'Sales Return', icon: RotateCcw },
   { to: '/stockist/dispatch-payment', label: 'Dispatch and Payment', icon: PackageCheck },
@@ -188,6 +189,7 @@ export default function App() {
 
     if (item.to === '/stockist/accounts') return !!perms.accounts;
     if (item.to === '/stockist/staff') return !!perms.staff;
+    if (item.to === '/stockist/tracking') return !!perms.liveTracking;
     if (item.to === '/stockist/sales') return !!perms.salesTracker;
     if (item.to === '/stockist/dispatch-payment') return !!perms.dispatchPayment;
     if (item.to === '/stockist/inventory') return !!perms.inventory;
@@ -359,142 +361,145 @@ export default function App() {
   if (loading) return <Spinner />;
 
   return (
-    <Routes>
-      <Route path="/login" element={user ? <Navigate to={getRoleHome(user)} /> : <Login />} />
-      <Route path="/forgot-password" element={<ForgotPassword />} />
-      <Route path="/reset-password" element={<ResetPassword />} />
-      <Route path="/reset-password/:token" element={<ResetPassword />} />
-      <Route path="/change-password" element={user ? <ChangePassword /> : <Navigate to="/login" />} />
+    <Suspense fallback={<div className="flex h-screen w-screen items-center justify-center bg-slate-50 dark:bg-slate-900"><Spinner /></div>}>
+      <Routes>
+        <Route path="/login" element={user ? <Navigate to={getRoleHome(user)} /> : <Login />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/reset-password/:token" element={<ResetPassword />} />
+        <Route path="/change-password" element={user ? <ChangePassword /> : <Navigate to="/login" />} />
 
-      <Route
-        path="/admin"
-        element={
-          <Protected roles={['SUPER_ADMIN', 'ADMIN_EMPLOYEE']}>
-            <DashboardLayout title="Super Admin" nav={filteredAdminNav} />
-          </Protected>
-        }
-      >
-        <Route index element={user?.role === 'ADMIN_EMPLOYEE' ? <AdminEmployeeDashboard /> : <SuperAdminDashboard />} />
-        <Route path="stockists" element={<Stockists />} />
-        <Route path="packages">
-          <Route index element={<PackageHub />} />
-          <Route path="stockist" element={<Packages type="STOCKIST" />} />
+        <Route
+          path="/admin"
+          element={
+            <Protected roles={['SUPER_ADMIN', 'ADMIN_EMPLOYEE']}>
+              <DashboardLayout title="Super Admin" nav={filteredAdminNav} />
+            </Protected>
+          }
+        >
+          <Route index element={user?.role === 'ADMIN_EMPLOYEE' ? <AdminEmployeeDashboard /> : <SuperAdminDashboard />} />
+          <Route path="stockists" element={<Stockists />} />
+          <Route path="packages">
+            <Route index element={<PackageHub />} />
+            <Route path="stockist" element={<Packages type="STOCKIST" />} />
+          </Route>
+          <Route path="employee">
+            <Route index element={<EmployeeHub />} />
+            <Route path="system" element={<SystemEmployees />} />
+            <Route path="stockist" element={<StockistEmployees />} />
+          </Route>
+          <Route path="employees" element={<Navigate to="employee/system" replace />} />
+          <Route path="audit-logs" element={<AuditLogs />} />
+          <Route path="settings" element={<AdminSettings />} />
         </Route>
-        <Route path="employee">
-          <Route index element={<EmployeeHub />} />
-          <Route path="system" element={<SystemEmployees />} />
-          <Route path="stockist" element={<StockistEmployees />} />
+
+        {/* Company interface removed; redirect to stockist */}
+        <Route path="/company/*" element={<Navigate to="/stockist" replace />} />
+
+        <Route
+          path="/staff"
+          element={
+            <Protected roles={['STAFF', 'COMPANY_MANAGER']}>
+              <DashboardLayout title="Staff App" nav={finalFilteredStaffNav} />
+            </Protected>
+          }
+        >
+          <Route index element={<CompanyEmployeeDashboard />} />
+          <Route path="attendance" element={<StaffAttendance />} />
+          <Route path="leaves" element={<StaffLeaves />} />
+          <Route path="customers" element={<StaffCustomers />} />
+          <Route path="sales" element={<StaffSales />} />
+          <Route path="payroll" element={<StaffPayroll />} />
+          <Route path="complaints" element={hasFeature('complaintChat') ? <Chat /> : <Navigate to="/staff" />} />
+          <Route path="support" element={<TicketList />} />
+          <Route path="support/:id" element={<TicketDetail />} />
+          <Route path="profile" element={<StaffProfile />} />
+          <Route path="profile/edit" element={<EditProfile />} />
+
+          <Route path="management/staff" element={<StaffList />} />
+          <Route path="management/tracking" element={<LiveTracking />} />
+          <Route path="management/attendance" element={<AttendancePage />} />
+          <Route path="management/leaves" element={<Leaves />} />
+          <Route path="management/sales" element={<SalesTracker />} />
+          <Route path="management/sales-return" element={<SalesReturnList />} />
+          <Route path="management/customers" element={<CompanyCustomers />} />
+          <Route path="management/inventory" element={<InventoryPage />} />
+          <Route path="management/distributors" element={<Distributors />} />
+          <Route path="management/distributors/:id" element={<DistributorDetails />} />
+          <Route path="management/vendors" element={<Vendors />} />
+          <Route path="management/vendors/:id" element={<VendorDetails />} />
+          <Route path="management/purchase-return" element={<PurchaseReturnList />} />
+          <Route path="management/payroll" element={<CompanyPayroll />} />
+          <Route path="management/reports" element={<Reports />} />
+          <Route path="management/configuration">
+            <Route index element={<CompanyConfiguration />} />
+            <Route path="designations" element={<CompanyDesignations />} />
+            <Route path="branches" element={<CompanyBranches />} />
+            <Route path="shifts" element={<CompanyShifts />} />
+            <Route path="targets" element={<CompanyTargets />} />
+            <Route path="departments" element={<CompanyDepartments />} />
+            <Route path="leaves" element={<CompanyLeavesConfig />} />
+            <Route path="holidays" element={<HolidayCalendar />} />
+            <Route path="link-stockist" element={<LinkStockist />} />
+            <Route path="link-vendor" element={<LinkVendor />} />
+          </Route>
         </Route>
-        <Route path="employees" element={<Navigate to="employee/system" replace />} />
-        <Route path="audit-logs" element={<AuditLogs />} />
-        <Route path="settings" element={<AdminSettings />} />
-      </Route>
 
-      {/* Company interface removed; redirect to stockist */}
-      <Route path="/company/*" element={<Navigate to="/stockist" replace />} />
-
-      <Route
-        path="/staff"
-        element={
-          <Protected roles={['STAFF', 'COMPANY_MANAGER']}>
-            <DashboardLayout title="Staff App" nav={finalFilteredStaffNav} />
-          </Protected>
-        }
-      >
-        <Route index element={<CompanyEmployeeDashboard />} />
-        <Route path="attendance" element={<StaffAttendance />} />
-        <Route path="leaves" element={<StaffLeaves />} />
-        <Route path="customers" element={<StaffCustomers />} />
-        <Route path="sales" element={<StaffSales />} />
-        <Route path="payroll" element={<StaffPayroll />} />
-        <Route path="complaints" element={hasFeature('complaintChat') ? <Chat /> : <Navigate to="/staff" />} />
-        <Route path="support" element={<TicketList />} />
-        <Route path="support/:id" element={<TicketDetail />} />
-        <Route path="profile" element={<StaffProfile />} />
-        <Route path="profile/edit" element={<EditProfile />} />
-
-        <Route path="management/staff" element={<StaffList />} />
-        <Route path="management/tracking" element={<LiveTracking />} />
-        <Route path="management/attendance" element={<AttendancePage />} />
-        <Route path="management/leaves" element={<Leaves />} />
-        <Route path="management/sales" element={<SalesTracker />} />
-        <Route path="management/sales-return" element={<SalesReturnList />} />
-        <Route path="management/customers" element={<CompanyCustomers />} />
-        <Route path="management/inventory" element={<InventoryPage />} />
-        <Route path="management/distributors" element={<Distributors />} />
-        <Route path="management/distributors/:id" element={<DistributorDetails />} />
-        <Route path="management/vendors" element={<Vendors />} />
-        <Route path="management/vendors/:id" element={<VendorDetails />} />
-        <Route path="management/purchase-return" element={<PurchaseReturnList />} />
-        <Route path="management/payroll" element={<CompanyPayroll />} />
-        <Route path="management/reports" element={<Reports />} />
-        <Route path="management/configuration">
-          <Route index element={<CompanyConfiguration />} />
-          <Route path="designations" element={<CompanyDesignations />} />
-          <Route path="branches" element={<CompanyBranches />} />
-          <Route path="shifts" element={<CompanyShifts />} />
-          <Route path="targets" element={<CompanyTargets />} />
-          <Route path="departments" element={<CompanyDepartments />} />
-          <Route path="leaves" element={<CompanyLeavesConfig />} />
-          <Route path="holidays" element={<HolidayCalendar />} />
-          <Route path="link-stockist" element={<LinkStockist />} />
-          <Route path="link-vendor" element={<LinkVendor />} />
+        <Route
+          path="/stockist"
+          element={
+            <Protected roles={['STOCKIST', 'COMPANY_OWNER', 'COMPANY_MANAGER', 'STAFF']}>
+              <DashboardLayout title="Stockist Panel" nav={filteredStockistNav} />
+            </Protected>
+          }
+        >
+          <Route index element={user?.role === 'STAFF' ? <Navigate to="dashboard" replace /> : <StockistOwnerDashboard />} />
+          <Route path="dashboard" element={user?.role === 'STAFF' ? <StockistEmployeeDashboard /> : <StockistOwnerDashboard />} />
+          <Route path="accounts" element={<StockistAccountManager />} />
+          <Route path="staff" element={<StaffList />} />
+          <Route path="tracking" element={<LiveTracking />} />
+          <Route path="attendance" element={
+            user?.role === 'STOCKIST' || user?.role === 'COMPANY_OWNER' || user?.role === 'COMPANY_MANAGER' || user?.designation?.permissions?.attendance
+              ? <AttendancePage />
+              : <StaffAttendance />
+          } />
+          <Route path="leaves" element={
+            user?.role === 'STOCKIST' || user?.role === 'COMPANY_OWNER' || user?.role === 'COMPANY_MANAGER' || user?.designation?.permissions?.leaves
+              ? <Leaves />
+              : <StaffLeaves />
+          } />
+          <Route path="sales" element={<SalesTracker />} />
+          <Route path="sales-return" element={<SalesReturnList />} />
+          <Route path="sales-statistics" element={<SalesStatistics />} />
+          <Route path="dispatch-payment" element={<StockistDispatchPayment />} />
+          <Route path="inventory" element={<InventoryPage />} />
+          <Route path="outlets" element={<Distributors />} />
+          <Route path="outlets/:id" element={<DistributorDetails />} />
+          <Route path="vendors" element={<Vendors />} />
+          <Route path="vendors/:id" element={<VendorDetails />} />
+          <Route path="purchase-return" element={<PurchaseReturnList />} />
+          <Route path="payroll" element={<CompanyPayroll />} />
+          <Route path="support" element={<TicketList />} />
+          <Route path="support/:id" element={<TicketDetail />} />
+          <Route path="reports" element={<Reports />} />
+          <Route path="configuration">
+            <Route index element={<CompanyConfiguration />} />
+            <Route path="designations" element={<CompanyDesignations />} />
+            <Route path="branches" element={<CompanyBranches />} />
+            <Route path="shifts" element={<CompanyShifts />} />
+            <Route path="targets" element={<CompanyTargets />} />
+            <Route path="departments" element={<CompanyDepartments />} />
+            <Route path="leaves" element={<CompanyLeavesConfig />} />
+            <Route path="holidays" element={<HolidayCalendar />} />
+            <Route path="link-stockist" element={<LinkStockist />} />
+            <Route path="link-vendor" element={<LinkVendor />} />
+          </Route>
+          <Route path="settings" element={<CompanySettings />} />
+          <Route path="settings/edit" element={<CompanyEditProfile />} />
         </Route>
-      </Route>
 
-      <Route
-        path="/stockist"
-        element={
-          <Protected roles={['STOCKIST', 'COMPANY_OWNER', 'COMPANY_MANAGER', 'STAFF']}>
-            <DashboardLayout title="Stockist Panel" nav={filteredStockistNav} />
-          </Protected>
-        }
-      >
-        <Route index element={user?.role === 'STAFF' ? <Navigate to="dashboard" replace /> : <StockistOwnerDashboard />} />
-        <Route path="dashboard" element={user?.role === 'STAFF' ? <StockistEmployeeDashboard /> : <StockistOwnerDashboard />} />
-        <Route path="accounts" element={<StockistAccountManager />} />
-        <Route path="staff" element={<StaffList />} />
-        <Route path="attendance" element={
-          user?.role === 'STOCKIST' || user?.role === 'COMPANY_OWNER' || user?.role === 'COMPANY_MANAGER' || user?.designation?.permissions?.attendance
-            ? <AttendancePage />
-            : <StaffAttendance />
-        } />
-        <Route path="leaves" element={
-          user?.role === 'STOCKIST' || user?.role === 'COMPANY_OWNER' || user?.role === 'COMPANY_MANAGER' || user?.designation?.permissions?.leaves
-            ? <Leaves />
-            : <StaffLeaves />
-        } />
-        <Route path="sales" element={<SalesTracker />} />
-        <Route path="sales-return" element={<SalesReturnList />} />
-        <Route path="sales-statistics" element={<SalesStatistics />} />
-        <Route path="dispatch-payment" element={<StockistDispatchPayment />} />
-        <Route path="inventory" element={<InventoryPage />} />
-        <Route path="outlets" element={<Distributors />} />
-        <Route path="outlets/:id" element={<DistributorDetails />} />
-        <Route path="vendors" element={<Vendors />} />
-        <Route path="vendors/:id" element={<VendorDetails />} />
-        <Route path="purchase-return" element={<PurchaseReturnList />} />
-        <Route path="payroll" element={<CompanyPayroll />} />
-        <Route path="support" element={<TicketList />} />
-        <Route path="support/:id" element={<TicketDetail />} />
-        <Route path="reports" element={<Reports />} />
-        <Route path="configuration">
-          <Route index element={<CompanyConfiguration />} />
-          <Route path="designations" element={<CompanyDesignations />} />
-          <Route path="branches" element={<CompanyBranches />} />
-          <Route path="shifts" element={<CompanyShifts />} />
-          <Route path="targets" element={<CompanyTargets />} />
-          <Route path="departments" element={<CompanyDepartments />} />
-          <Route path="leaves" element={<CompanyLeavesConfig />} />
-          <Route path="holidays" element={<HolidayCalendar />} />
-          <Route path="link-stockist" element={<LinkStockist />} />
-          <Route path="link-vendor" element={<LinkVendor />} />
-        </Route>
-        <Route path="settings" element={<CompanySettings />} />
-        <Route path="settings/edit" element={<CompanyEditProfile />} />
-      </Route>
-
-      <Route path="*" element={<Navigate to={user ? getRoleHome(user) : '/login'} replace />} />
-    </Routes>
+        <Route path="*" element={<Navigate to={user ? getRoleHome(user) : '/login'} replace />} />
+      </Routes>
+    </Suspense>
   );
 }

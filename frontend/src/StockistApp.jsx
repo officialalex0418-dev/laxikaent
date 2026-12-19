@@ -14,6 +14,7 @@ import StockistEmployeeDashboard from '@/pages/stockist/StockistEmployeeDashboar
 import StockistDashboard from '@/pages/stockist/StockistDashboard';
 import StockistAccountManager from '@/pages/stockist/StockistAccountManager';
 import StaffList from '@/pages/company/StaffList';
+import LiveTracking from '@/pages/company/LiveTracking';
 import AttendancePage from '@/pages/company/Attendance';
 import Leaves from '@/pages/company/Leaves';
 import SalesTracker from '@/pages/company/SalesTracker';
@@ -60,7 +61,8 @@ const stockistNav = [
   { to: '/stockist/leaves', label: 'Leave Management', icon: CalendarOff },
   { to: '/stockist/payroll', label: 'My Payroll', icon: Wallet },
   { to: '/stockist/accounts', label: 'Account Manager', icon: Calculator },
-  { to: '/stockist/Staff', label: 'Employee', icon: Users },
+  {to: '/stockist/Staff', label: 'Employee', icon: Users },
+  { to: '/stockist/tracking', label: 'Live Tracking', icon: MapPin },
   { to: '/stockist/sales', label: 'Sales Tracker', icon: TrendingUp },
   { to: '/stockist/dispatch-payment', label: 'Dispatch and Payment', icon: PackageCheck },
   { to: '/stockist/inventory', label: 'Inventory', icon: Boxes },
@@ -102,6 +104,7 @@ export default function StockistApp() {
 
     if (item.to === '/stockist/accounts') return !!perms.accounts;
     if (item.to === '/stockist/Staff') return !!perms.staff;
+    if (item.to === '/stockist/tracking') return !!perms.liveTracking;
     if (item.to === '/stockist/sales') return !!perms.salesTracker;
     if (item.to === '/stockist/dispatch-payment') return !!perms.dispatchPayment;
     if (item.to === '/stockist/inventory') return !!perms.inventory;
@@ -128,6 +131,7 @@ export default function StockistApp() {
         <Route index element={user?.role === 'STAFF' ? <Navigate to="Staff" replace /> : <StockistOwnerDashboard />} />
         <Route path="accounts" element={<StockistAccountManager />} />
         <Route path="Staff" element={user?.role === 'STAFF' ? <StockistEmployeeDashboard /> : <StaffList />} />
+        <Route path="tracking" element={<LiveTracking />} />
         <Route path="attendance" element={<AttendancePage />} />
         <Route path="leaves" element={<Leaves />} />
         <Route path="sales" element={<SalesTracker />} />

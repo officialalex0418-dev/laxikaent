@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Plus, Eye, Edit, Trash2, FileText, Search, X, Printer } from 'lucide-react';
 import { api } from '@/api/client';
-import { Card, Button, Input, Modal, Table, Spinner, Pagination, EmptyState, Badge, Select, Checkbox } from '@/components/ui';
+import { Card, Button, Input, Modal, Table, Spinner, Pagination, EmptyState, Badge, Select, SearchableSelect, Checkbox } from '@/components/ui';
 import { formatMoney, formatDateTime } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 import { DatePicker } from '@/components/ui';
@@ -343,9 +343,10 @@ export default function SalesInvoiceList() {
               <div key={idx} className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3 relative">
                 <div className="flex gap-4">
                   <div className="flex-[2]">
-                    <Select
+                    <SearchableSelect
                       label="Product Name"
                       className="w-full h-10 text-sm"
+                      placeholder="Select product..."
                       value={row.productId}
                       onChange={(e) => {
                         const prod = allProducts.find(p => p._id === e.target.value);
@@ -358,7 +359,6 @@ export default function SalesInvoiceList() {
                         }
                       }}
                       options={[
-                        { value: '', label: 'Select product...' },
                         ...allProducts.map(p => ({
                           value: p._id,
                           label: `${p.productName || p.name}`

@@ -3,7 +3,7 @@ import { Plus, Pencil, Trash2, PackagePlus, AlertTriangle, FileUp, Download, X, 
 import * as XLSX from 'xlsx';
 import { api } from '@/api/client';
 import { useAuth } from '@/context/AuthContext';
-import { Card, Button, Input, Select, Modal, Table, Badge, Spinner, Pagination, EmptyState, Textarea, Checkbox, DatePicker } from '@/components/ui';
+import { Card, Button, Input, Select, SearchableSelect, Modal, Table, Badge, Spinner, Pagination, EmptyState, Textarea, Checkbox, DatePicker } from '@/components/ui';
 import { formatMoney, formatDate, cn } from '@/lib/utils';
 import { Boxes } from 'lucide-react';
 
@@ -903,17 +903,12 @@ export default function InventoryPage() {
                         </button>
                       </div>
                     ) : (
-                      <Select
+                      <SearchableSelect
                         label="Product Name"
-                        className="w-full h-10"
+                        className="w-full h-10 text-sm"
+                        placeholder="Select product..."
                         value={row.productId}
                         onChange={(e) => {
-                          if (e.target.value === 'NEW') {
-                            setQuickProductRowIndex(idx);
-                            setQuickProductSource('purchase');
-                            setModal('quickProduct');
-                            return;
-                          }
                           const prod = allProducts.find(p => p._id === e.target.value);
                           updatePurchaseRow(idx, 'productId', e.target.value);
                           updatePurchaseRow(idx, 'productName', prod?.productName || '');
@@ -924,8 +919,6 @@ export default function InventoryPage() {
                           }
                         }}
                         options={[
-                          { value: '', label: 'Select product...' },
-                          { value: 'NEW', label: '+ Add New Product' },
                           ...allProducts.map(p => ({
                             value: p._id,
                             label: `${p.productName} ${p.batchNumber ? `(Batch: ${p.batchNumber})` : ''}`
@@ -1076,9 +1069,10 @@ export default function InventoryPage() {
               <div key={idx} className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3 relative">
                 <div className="flex gap-4">
                   <div className="flex-[2]">
-                    <Select
+                    <SearchableSelect
                       label="Product Name"
                       className="w-full h-10 text-sm"
+                      placeholder="Select product..."
                       value={row.productId}
                       onChange={(e) => {
                         const prod = allProducts.find(p => p._id === e.target.value);
@@ -1091,7 +1085,6 @@ export default function InventoryPage() {
                         }
                       }}
                       options={[
-                        { value: '', label: 'Select product...' },
                         ...allProducts.map(p => ({
                           value: p._id,
                           label: `${p.productName} (Stock: ${p.quantity})`

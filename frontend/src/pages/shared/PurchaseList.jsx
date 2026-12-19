@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Plus, Eye, Edit, Trash2, ShoppingBag, Search, X, Printer, FileText } from 'lucide-react';
 import { api } from '@/api/client';
-import { Card, Button, Input, Modal, Table, Spinner, Pagination, EmptyState, Badge, Select, DatePicker } from '@/components/ui';
+import { Card, Button, Input, Modal, Table, Spinner, Pagination, EmptyState, Badge, Select, SearchableSelect, DatePicker } from '@/components/ui';
 import { formatMoney, formatDateTime } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 
@@ -365,9 +365,10 @@ export default function PurchaseList() {
               <div key={idx} className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3 relative">
                 <div className="flex gap-4">
                   <div className="flex-[2]">
-                    <Select
+                    <SearchableSelect
                       label="Product Name"
-                      className="w-full h-10"
+                      className="w-full h-10 text-sm"
+                      placeholder="Select product..."
                       value={row.productId}
                       onChange={(e) => {
                         const prod = allProducts.find(p => p._id === e.target.value);
@@ -380,7 +381,6 @@ export default function PurchaseList() {
                         }
                       }}
                       options={[
-                        { value: '', label: 'Select product...' },
                         ...allProducts.map(p => ({
                           value: p._id,
                           label: `${p.productName || p.name} ${p.batchNumber ? `(Batch: ${p.batchNumber})` : ''}`

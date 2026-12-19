@@ -5,7 +5,7 @@ import DashboardLayout from '@/layouts/DashboardLayout';
 import {
   LayoutDashboard, Building2, Users, Wallet, Settings,
   Boxes, Truck, TrendingUp, FileText, CalendarCheck, CalendarOff,
-  PackageCheck, Calculator, LifeBuoy
+  PackageCheck, Calculator, MapPin, User, RotateCcw, Undo2, ShoppingBag
 } from 'lucide-react';
 
 // Stockist & Staff
@@ -18,6 +18,11 @@ import LiveTracking from '@/pages/company/LiveTracking';
 import AttendancePage from '@/pages/company/Attendance';
 import Leaves from '@/pages/company/Leaves';
 import SalesTracker from '@/pages/company/SalesTracker';
+import SalesInvoiceList from '@/pages/shared/SalesInvoiceList';
+import SalesReturnList from '@/pages/shared/SalesReturnList';
+import PurchaseList from '@/pages/shared/PurchaseList';
+import PurchaseReturnList from '@/pages/shared/PurchaseReturnList';
+import PurchaseOrderList from '@/pages/shared/PurchaseOrderList';
 import StockistDispatchPayment from '@/pages/stockist/StockistDispatchPayment';
 import InventoryPage from '@/pages/company/Inventory';
 import Distributors from '@/pages/company/Distributors';
@@ -25,8 +30,6 @@ import DistributorDetails from '@/pages/company/DistributorDetails';
 import Vendors from '@/pages/company/Vendors';
 import VendorDetails from '@/pages/company/VendorDetails';
 import CompanyPayroll from '@/pages/company/Payroll';
-import TicketList from '@/pages/support/TicketList';
-import TicketDetail from '@/pages/support/TicketDetail';
 import Reports from '@/pages/company/Reports';
 import CompanyConfiguration from '@/pages/company/Configuration';
 import CompanyDesignations from '@/pages/company/Designations';
@@ -57,21 +60,44 @@ function Protected({ roles, children }) {
 
 const stockistNav = [
   { to: '/stockist', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/stockist/attendance', label: 'Attendance', icon: CalendarCheck },
-  { to: '/stockist/leaves', label: 'Leave Management', icon: CalendarOff },
-  { to: '/stockist/payroll', label: 'My Payroll', icon: Wallet },
-  { to: '/stockist/accounts', label: 'Account Manager', icon: Calculator },
-  {to: '/stockist/Staff', label: 'Employee', icon: Users },
-  { to: '/stockist/tracking', label: 'Live Tracking', icon: MapPin },
-  { to: '/stockist/sales', label: 'Sales Tracker', icon: TrendingUp },
-  { to: '/stockist/dispatch-payment', label: 'Dispatch and Payment', icon: PackageCheck },
+  {
+    to: '/stockist/hr',
+    label: 'HR',
+    icon: Users,
+    children: [
+      { to: '/stockist/Staff', label: 'Employees' },
+      { to: '/stockist/tracking', label: 'Live Tracking' },
+      { to: '/stockist/attendance', label: 'Attendance Management' },
+      { to: '/stockist/leaves', label: 'Leave Management' },
+      { to: '/stockist/payroll', label: 'Payroll' }
+    ]
+  },
   { to: '/stockist/inventory', label: 'Inventory', icon: Boxes },
+  {
+    to: '/stockist/sales-section',
+    label: 'Sales',
+    icon: TrendingUp,
+    children: [
+      { to: '/stockist/sales', label: 'Order Management' },
+      { to: '/stockist/sales-invoices', label: 'Sales Invoice' },
+      { to: '/stockist/sales-return', label: 'Sales Return' }
+    ]
+  },
+  {
+    to: '/stockist/purchase-section',
+    label: 'Purchase',
+    icon: Building2,
+    children: [
+      { to: '/stockist/purchase', label: 'Purchase Entry' },
+      { to: '/stockist/purchase-return', label: 'Purchase Return' },
+      { to: '/stockist/purchase-orders', label: 'Purchase Order' }
+    ]
+  },
   { to: '/stockist/outlets', label: 'Outlets', icon: Truck },
-  { to: '/stockist/vendors', label: 'Vendors', icon: Building2 },
+  { to: '/stockist/vendors', label: 'Vendor', icon: Building2 },
   { to: '/stockist/reports', label: 'Report', icon: FileText },
   { to: '/stockist/configuration', label: 'Configuration', icon: Settings },
-  { to: '/stockist/support', label: 'Support', icon: LifeBuoy },
-  { to: '/stockist/settings', label: 'Profile', icon: Settings },
+  { to: '/stockist/settings', label: 'Profile', icon: User },
 ];
 
 export default function StockistApp() {
@@ -87,30 +113,36 @@ export default function StockistApp() {
   };
 
   const filteredStockistNav = stockistNav.map(item => {
-    if (item.end && user?.role === 'STAFF') {
-      return { ...item, to: '/stockist/Staff' };
-    }
-    return item;
+    if (!item.children) return item;
+    const filteredChildren = item.children.filter(child => {
+      if (user?.role === 'STOCKIST' || user?.role === 'COMPANY_MANAGER') return true;
+      const perms = user?.designation?.permissions;
+      if (!perms) return false;
+      if (child.to === '/stockist/Staff') return !!perms.staff;
+      if (child.to === '/stockist/tracking') return !!perms.liveTracking;
+      if (child.to === '/stockist/attendance') return !!perms.attendance;
+      if (child.to === '/stockist/leaves') return !!perms.leaves;
+      if (child.to === '/stockist/payroll') return !!perms.payroll;
+      if (child.to === '/stockist/sales') return !!perms.salesTracker;
+      if (child.to === '/stockist/sales-invoices') return !!perms.salesTracker;
+      if (child.to === '/stockist/sales-return') return !!perms.salesTracker;
+      if (child.to === '/stockist/purchase') return !!perms.vendors;
+      if (child.to === '/stockist/purchase-return') return !!perms.vendors;
+      if (child.to === '/stockist/purchase-orders') return !!perms.vendors;
+      return true;
+    });
+    return { ...item, children: filteredChildren };
   }).filter(item => {
     if (user?.role === 'STOCKIST' || user?.role === 'COMPANY_MANAGER') return true;
-
-    // Base items always shown for staff
-    if (['/stockist', '/stockist/Staff', '/stockist/attendance', '/stockist/leaves', '/stockist/payroll', '/stockist/support', '/stockist/settings'].includes(item.to)) {
-      return true;
-    }
+    if (item.children && item.children.length === 0) return false;
+    if (['/stockist', '/stockist/settings'].includes(item.to)) return true;
 
     const perms = user?.designation?.permissions;
     if (!perms) return false;
 
-    if (item.to === '/stockist/accounts') return !!perms.accounts;
-    if (item.to === '/stockist/Staff') return !!perms.staff;
-    if (item.to === '/stockist/tracking') return !!perms.liveTracking;
-    if (item.to === '/stockist/sales') return !!perms.salesTracker;
-    if (item.to === '/stockist/dispatch-payment') return !!perms.dispatchPayment;
     if (item.to === '/stockist/inventory') return !!perms.inventory;
     if (item.to === '/stockist/outlets') return !!perms.distributors;
     if (item.to === '/stockist/vendors') return !!perms.vendors;
-    if (item.to === '/stockist/payroll') return !!perms.payroll;
     if (item.to === '/stockist/reports') return !!perms.reports;
     if (item.to === '/stockist/configuration') return !!perms.configuration;
 
@@ -134,16 +166,19 @@ export default function StockistApp() {
         <Route path="tracking" element={<LiveTracking />} />
         <Route path="attendance" element={<AttendancePage />} />
         <Route path="leaves" element={<Leaves />} />
+        <Route path="payroll" element={<CompanyPayroll />} />
         <Route path="sales" element={<SalesTracker />} />
+        <Route path="sales-invoices" element={<SalesInvoiceList />} />
+        <Route path="sales-return" element={<SalesReturnList />} />
         <Route path="dispatch-payment" element={<StockistDispatchPayment />} />
         <Route path="inventory" element={<InventoryPage />} />
+        <Route path="purchase" element={<PurchaseList />} />
+        <Route path="purchase-return" element={<PurchaseReturnList />} />
+        <Route path="purchase-orders" element={<PurchaseOrderList />} />
         <Route path="outlets" element={<Distributors />} />
         <Route path="outlets/:id" element={<DistributorDetails />} />
         <Route path="vendors" element={<Vendors />} />
         <Route path="vendors/:id" element={<VendorDetails />} />
-        <Route path="payroll" element={<CompanyPayroll />} />
-        <Route path="support" element={<TicketList />} />
-        <Route path="support/:id" element={<TicketDetail />} />
         <Route path="reports" element={<Reports />} />
         <Route path="configuration">
           <Route index element={<CompanyConfiguration />} />
@@ -161,4 +196,5 @@ export default function StockistApp() {
       <Route path="*" element={<Navigate to="/stockist" replace />} />
     </Routes>
   );
+}
 }

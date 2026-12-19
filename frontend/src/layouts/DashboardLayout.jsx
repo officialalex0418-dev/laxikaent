@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { NavLink, Outlet, useNavigate, Link } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate, Link, useLocation } from 'react-router-dom';
 import {
   Menu, X, Moon, Sun, Bell, LogOut, ChevronDown, MapPin, LifeBuoy
 } from 'lucide-react';
@@ -12,6 +12,84 @@ import { useLocationTracker } from '@/hooks/useLocationTracker';
 import { api } from '@/api/client';
 import { cn, ROLE_LABELS, fixFileUrl } from '@/lib/utils';
 import { t } from '@/lib/i18n';
+
+function NavItemGroup({ item, language, setSidebarOpen }) {
+  const location = useLocation();
+  const Icon = item.icon;
+  const hasChildren = item.children && item.children.length > 0;
+
+  const isChildActive = hasChildren && item.children.some(c =>
+    location.pathname === c.to || (c.to !== '/' && location.pathname.startsWith(c.to))
+  );
+
+  const [open, setOpen] = useState(isChildActive);
+
+  useEffect(() => {
+    if (isChildActive) setOpen(true);
+  }, [isChildActive]);
+
+  if (!hasChildren) {
+    return (
+      <NavLink
+        to={item.to}
+        end={item.end}
+        onClick={() => setSidebarOpen(false)}
+        className={({ isActive }) => cn(
+          'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition',
+          isActive
+            ? 'bg-[#2563eb] text-white shadow-xs font-semibold'
+            : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+        )}
+      >
+        <Icon className="h-5 w-5 shrink-0" />
+        <span className="truncate">{t(item.label, language)}</span>
+      </NavLink>
+    );
+  }
+
+  return (
+    <div className="space-y-1">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className={cn(
+          'w-full flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition select-none',
+          isChildActive
+            ? 'text-[#2563eb] font-bold bg-blue-50/80 dark:bg-blue-900/20 dark:text-blue-400'
+            : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+        )}
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <Icon className="h-5 w-5 shrink-0" />
+          <span className="truncate">{t(item.label, language)}</span>
+        </div>
+        <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform duration-200", open && "rotate-180")} />
+      </button>
+
+      {open && (
+        <div className="pl-3 space-y-1 border-l-2 border-slate-100 dark:border-slate-800 ml-5 my-1">
+          {item.children.map(child => (
+            <NavLink
+              key={child.to}
+              to={child.to}
+              end={child.end}
+              onClick={() => setSidebarOpen(false)}
+              className={({ isActive }) => cn(
+                'flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition',
+                isActive
+                  ? 'bg-[#2563eb] text-white shadow-xs font-semibold'
+                  : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800'
+              )}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70 shrink-0" />
+              <span className="truncate">{t(child.label, language)}</span>
+            </NavLink>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function DashboardLayout({ title, nav }) {
   const { user, logout } = useAuth();
@@ -237,22 +315,8 @@ export default function DashboardLayout({ title, nav }) {
           </div>
         </div>
         <nav className="flex-1 space-y-1.5 overflow-y-auto p-3">
-          {nav.map(({ to, label, icon: Icon, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              onClick={() => setSidebarOpen(false)}
-              className={({ isActive }) => cn(
-                'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition',
-                isActive
-                  ? 'bg-[#2563eb] text-white shadow-xs font-semibold'
-                  : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-              )}
-            >
-              <Icon className="h-5 w-5" />
-              {t(label, language)}
-            </NavLink>
+          {nav.map((item) => (
+            <NavItemGroup key={item.to || item.label} item={item} language={language} setSidebarOpen={setSidebarOpen} />
           ))}
         </nav>
       </aside>
@@ -340,17 +404,6 @@ export default function DashboardLayout({ title, nav }) {
           <Outlet />
         </main>
       </div>
-
-      {/* Floating Support Button for Users */}
-      {user?.role !== 'SUPER_ADMIN' && (
-        <Link
-          to={user?.role === 'STOCKIST' || user?.role === 'COMPANY_OWNER' ? '/stockist/support' : '/staff/support'}
-          className="fixed bottom-6 right-6 z-[1000] flex items-center gap-2 bg-[#2563eb] text-white px-5 py-2.5 rounded-full shadow-xl hover:bg-blue-700 transition-all font-semibold text-sm group"
-        >
-          <LifeBuoy className="h-5 w-5 group-hover:rotate-12 transition-transform" />
-          <span>Support</span>
-        </Link>
-      )}
     </div>
   );
 }

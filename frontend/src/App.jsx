@@ -82,6 +82,9 @@ const TicketList = lazy(() => import('@/pages/support/TicketList'));
 const TicketDetail = lazy(() => import('@/pages/support/TicketDetail'));
 const SalesReturnList = lazy(() => import('@/pages/shared/SalesReturnList'));
 const PurchaseReturnList = lazy(() => import('@/pages/shared/PurchaseReturnList'));
+const SalesInvoiceList = lazy(() => import('@/pages/shared/SalesInvoiceList'));
+const PurchaseList = lazy(() => import('@/pages/shared/PurchaseList'));
+const PurchaseOrderList = lazy(() => import('@/pages/shared/PurchaseOrderList'));
 
 function Protected({ roles, children }) {
   const { user, loading } = useAuth();
@@ -122,23 +125,44 @@ const staffNavBase = [
 
 const stockistNav = [
   { to: '/stockist/dashboard', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/stockist/attendance', label: 'Attendance', icon: CalendarCheck },
-  { to: '/stockist/leaves', label: 'Leave Management', icon: CalendarOff },
-  { to: '/stockist/payroll', label: 'My Payroll', icon: Wallet },
-  { to: '/stockist/accounts', label: 'Account Manager', icon: Calculator },
-  { to: '/stockist/staff', label: 'Employee', icon: Users },
-  { to: '/stockist/tracking', label: 'Live Tracking', icon: MapPin },
-  { to: '/stockist/sales', label: 'Order Management', icon: TrendingUp },
-  { to: '/stockist/sales-return', label: 'Sales Return', icon: RotateCcw },
-  { to: '/stockist/dispatch-payment', label: 'Dispatch and Payment', icon: PackageCheck },
+  {
+    to: '/stockist/hr',
+    label: 'HR',
+    icon: Users,
+    children: [
+      { to: '/stockist/staff', label: 'Employees' },
+      { to: '/stockist/tracking', label: 'Live Tracking' },
+      { to: '/stockist/attendance', label: 'Attendance Management' },
+      { to: '/stockist/leaves', label: 'Leave Management' },
+      { to: '/stockist/payroll', label: 'Payroll' }
+    ]
+  },
   { to: '/stockist/inventory', label: 'Inventory', icon: Boxes },
+  {
+    to: '/stockist/sales-section',
+    label: 'Sales',
+    icon: TrendingUp,
+    children: [
+      { to: '/stockist/sales', label: 'Order Management' },
+      { to: '/stockist/sales-invoices', label: 'Sales Invoice' },
+      { to: '/stockist/sales-return', label: 'Sales Return' }
+    ]
+  },
+  {
+    to: '/stockist/purchase-section',
+    label: 'Purchase',
+    icon: Building2,
+    children: [
+      { to: '/stockist/purchase', label: 'Purchase Entry' },
+      { to: '/stockist/purchase-return', label: 'Purchase Return' },
+      { to: '/stockist/purchase-orders', label: 'Purchase Order' }
+    ]
+  },
   { to: '/stockist/outlets', label: 'Outlets', icon: Truck },
-  { to: '/stockist/vendors', label: 'Vendors', icon: Building2 },
-  { to: '/stockist/purchase-return', label: 'Purchase Return', icon: Undo2 },
+  { to: '/stockist/vendors', label: 'Vendor', icon: Building2 },
   { to: '/stockist/reports', label: 'Report', icon: FileText },
   { to: '/stockist/configuration', label: 'Configuration', icon: Settings },
-  { to: '/stockist/support', label: 'Support', icon: LifeBuoy },
-  { to: '/stockist/settings', label: 'Profile', icon: Settings },
+  { to: '/stockist/settings', label: 'Profile', icon: User },
 ];
 
 export default function App() {
@@ -167,35 +191,36 @@ export default function App() {
   });
 
   const filteredStockistNav = stockistNav.map(item => {
-    if (item.to === '/stockist/attendance') {
-      const hasPerm = user?.role === 'STOCKIST' || user?.role === 'COMPANY_OWNER' || user?.role === 'COMPANY_MANAGER' || user?.designation?.permissions?.attendance;
-      return { ...item, label: hasPerm ? 'Attendance Management' : 'Attendance' };
-    }
-    if (item.to === '/stockist/leaves') {
-      const hasPerm = user?.role === 'STOCKIST' || user?.role === 'COMPANY_OWNER' || user?.role === 'COMPANY_MANAGER' || user?.designation?.permissions?.leaves;
-      return { ...item, label: hasPerm ? 'Leave Management' : 'Leave' };
-    }
-    return item;
+    if (!item.children) return item;
+    const filteredChildren = item.children.filter(child => {
+      if (user?.role === 'STOCKIST' || user?.role === 'COMPANY_OWNER' || user?.role === 'COMPANY_MANAGER') return true;
+      const perms = user?.designation?.permissions;
+      if (!perms) return false;
+      if (child.to === '/stockist/staff') return !!perms.staff;
+      if (child.to === '/stockist/tracking') return !!perms.liveTracking;
+      if (child.to === '/stockist/attendance') return !!perms.attendance;
+      if (child.to === '/stockist/leaves') return !!perms.leaves;
+      if (child.to === '/stockist/payroll') return !!perms.payroll;
+      if (child.to === '/stockist/sales') return !!perms.salesTracker;
+      if (child.to === '/stockist/sales-invoices') return !!perms.salesTracker;
+      if (child.to === '/stockist/sales-return') return !!perms.salesTracker;
+      if (child.to === '/stockist/purchase') return !!perms.vendors;
+      if (child.to === '/stockist/purchase-return') return !!perms.vendors;
+      if (child.to === '/stockist/purchase-orders') return !!perms.vendors;
+      return true;
+    });
+    return { ...item, children: filteredChildren };
   }).filter(item => {
     if (user?.role === 'STOCKIST' || user?.role === 'COMPANY_OWNER' || user?.role === 'COMPANY_MANAGER') return true;
-
-    // Base items always shown for staff
-    if (['/stockist/dashboard', '/stockist/attendance', '/stockist/leaves', '/stockist/payroll', '/stockist/support', '/stockist/settings'].includes(item.to)) {
-      return true;
-    }
+    if (item.children && item.children.length === 0) return false;
+    if (['/stockist/dashboard', '/stockist/settings'].includes(item.to)) return true;
 
     const perms = user?.designation?.permissions;
     if (!perms) return false;
 
-    if (item.to === '/stockist/accounts') return !!perms.accounts;
-    if (item.to === '/stockist/staff') return !!perms.staff;
-    if (item.to === '/stockist/tracking') return !!perms.liveTracking;
-    if (item.to === '/stockist/sales') return !!perms.salesTracker;
-    if (item.to === '/stockist/dispatch-payment') return !!perms.dispatchPayment;
     if (item.to === '/stockist/inventory') return !!perms.inventory;
     if (item.to === '/stockist/outlets') return !!perms.distributors;
     if (item.to === '/stockist/vendors') return !!perms.vendors;
-    if (item.to === '/stockist/payroll') return !!perms.payroll;
     if (item.to === '/stockist/reports') return !!perms.reports;
     if (item.to === '/stockist/configuration') return !!perms.configuration;
 
@@ -469,18 +494,19 @@ export default function App() {
               : <StaffLeaves />
           } />
           <Route path="sales" element={<SalesTracker />} />
+          <Route path="sales-invoices" element={<SalesInvoiceList />} />
           <Route path="sales-return" element={<SalesReturnList />} />
           <Route path="sales-statistics" element={<SalesStatistics />} />
           <Route path="dispatch-payment" element={<StockistDispatchPayment />} />
           <Route path="inventory" element={<InventoryPage />} />
+          <Route path="purchase" element={<PurchaseList />} />
+          <Route path="purchase-return" element={<PurchaseReturnList />} />
+          <Route path="purchase-orders" element={<PurchaseOrderList />} />
           <Route path="outlets" element={<Distributors />} />
           <Route path="outlets/:id" element={<DistributorDetails />} />
           <Route path="vendors" element={<Vendors />} />
           <Route path="vendors/:id" element={<VendorDetails />} />
-          <Route path="purchase-return" element={<PurchaseReturnList />} />
           <Route path="payroll" element={<CompanyPayroll />} />
-          <Route path="support" element={<TicketList />} />
-          <Route path="support/:id" element={<TicketDetail />} />
           <Route path="reports" element={<Reports />} />
           <Route path="configuration">
             <Route index element={<CompanyConfiguration />} />

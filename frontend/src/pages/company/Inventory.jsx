@@ -908,10 +908,11 @@ export default function InventoryPage() {
                         className="w-full h-10 text-sm"
                         placeholder="Select product..."
                         value={row.productId}
+                        selectedLabel={row.productName}
                         onChange={(e) => {
                           const prod = allProducts.find(p => String(p._id) === String(e.target.value));
                           updatePurchaseRow(idx, 'productId', e.target.value);
-                          updatePurchaseRow(idx, 'productName', prod?.productName || prod?.name || '');
+                          updatePurchaseRow(idx, 'productName', prod?.productName || prod?.name || e.label || '');
                           if (prod) {
                             updatePurchaseRow(idx, 'price', prod.costPrice);
                             updatePurchaseRow(idx, 'mrp', prod.mrp || 0);
@@ -1074,10 +1075,11 @@ export default function InventoryPage() {
                       className="w-full h-10 text-sm"
                       placeholder="Select product..."
                       value={row.productId}
+                      selectedLabel={row.productName}
                       onChange={(e) => {
                         const prod = allProducts.find(p => String(p._id) === String(e.target.value));
                         updateInvoiceRow(idx, 'productId', e.target.value);
-                        updateInvoiceRow(idx, 'productName', prod?.productName || prod?.name || '');
+                        updateInvoiceRow(idx, 'productName', prod?.productName || prod?.name || e.label || '');
                         updateInvoiceRow(idx, 'batch', prod?.batchNumber || '');
                         if (prod) {
                           updateInvoiceRow(idx, 'price', prod.sellingPrice);

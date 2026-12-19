@@ -370,10 +370,11 @@ export default function PurchaseList() {
                       className="w-full h-10 text-sm"
                       placeholder="Select product..."
                       value={row.productId}
+                      selectedLabel={row.productName}
                       onChange={(e) => {
                         const prod = allProducts.find(p => String(p._id) === String(e.target.value));
                         updatePurchaseRow(idx, 'productId', e.target.value);
-                        updatePurchaseRow(idx, 'productName', prod?.productName || prod?.name || '');
+                        updatePurchaseRow(idx, 'productName', prod?.productName || prod?.name || e.label || '');
                         if (prod) {
                           updatePurchaseRow(idx, 'price', prod.costPrice || prod.price || 0);
                           updatePurchaseRow(idx, 'mrp', prod.mrp || 0);

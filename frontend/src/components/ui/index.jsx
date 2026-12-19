@@ -86,13 +86,14 @@ export const Select = ({ label, options = [], className, ...props }) => (
   </label>
 );
 
-export const SearchableSelect = ({ label, options = [], value, onChange, placeholder = 'Select product...', className, required }) => {
+export const SearchableSelect = ({ label, options = [], value, onChange, placeholder = 'Select product...', className, required, selectedLabel }) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const ref = useRef(null);
 
   const selectedOption = options.find(o => o && String(o.value) === String(value));
-  const displayValue = open ? query : (selectedOption ? selectedOption.label : '');
+  const activeText = selectedOption ? selectedOption.label : (selectedLabel || (typeof value === 'string' && !value.match(/^[0-9a-fA-F]{24}$/) ? value : ''));
+  const displayValue = open ? query : activeText;
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -116,11 +117,11 @@ export const SearchableSelect = ({ label, options = [], value, onChange, placeho
         <input
           type="text"
           required={required}
-          placeholder={selectedOption ? selectedOption.label : placeholder}
+          placeholder={placeholder}
           value={displayValue}
           onFocus={() => {
             setOpen(true);
-            setQuery(selectedOption ? selectedOption.label : '');
+            setQuery(activeText);
           }}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -149,7 +150,7 @@ export const SearchableSelect = ({ label, options = [], value, onChange, placeho
                 key={o.value}
                 onMouseDown={(e) => {
                   e.preventDefault();
-                  onChange({ target: { value: o.value } });
+                  onChange({ target: { value: o.value, label: o.label } });
                   setOpen(false);
                   setQuery('');
                 }}

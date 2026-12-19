@@ -348,10 +348,11 @@ export default function SalesInvoiceList() {
                       className="w-full h-10 text-sm"
                       placeholder="Select product..."
                       value={row.productId}
+                      selectedLabel={row.productName}
                       onChange={(e) => {
                         const prod = allProducts.find(p => String(p._id) === String(e.target.value));
                         updateInvoiceRow(idx, 'productId', e.target.value);
-                        updateInvoiceRow(idx, 'productName', prod?.productName || prod?.name || '');
+                        updateInvoiceRow(idx, 'productName', prod?.productName || prod?.name || e.label || '');
                         updateInvoiceRow(idx, 'batch', prod?.batchNumber || prod?.batch || '');
                         if (prod) {
                           updateInvoiceRow(idx, 'price', prod.mrp || prod.price || 0);

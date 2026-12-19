@@ -1,9 +1,10 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Plus, Eye, Edit, Trash2, FileText, ShoppingBag, Search, X, Printer, Download } from 'lucide-react';
+import { Plus, Eye, Edit, Trash2, FileText, Search, X, Printer } from 'lucide-react';
 import { api } from '@/api/client';
-import { Card, Button, Input, Modal, Table, Spinner, Pagination, EmptyState, Badge, Select, Textarea } from '@/components/ui';
-import { formatMoney, formatDate, formatDateTime } from '@/lib/utils';
+import { Card, Button, Input, Modal, Table, Spinner, Pagination, EmptyState, Badge, Select } from '@/components/ui';
+import { formatMoney, formatDateTime } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
+import { DatePicker } from '@/components/ui';
 
 export default function SalesInvoiceList() {
   const { user } = useAuth();
@@ -18,19 +19,19 @@ export default function SalesInvoiceList() {
   const [modal, setModal] = useState(null); // 'create' | 'view' | 'edit'
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [outlets, setOutlets] = useState([]);
-  const [products, setProducts] = useState([]);
+  const [allProducts, setAllProducts] = useState([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  // Form State
-  const [form, setForm] = useState({
-    distributor: '',
-    invoiceDate: '',
-    items: [{ productId: '', productName: '', batch: '', price: 0, quantity: 1, amount: 0 }],
-    discountAmount: 0,
-    taxAmount: 0,
-    remarks: ''
-  });
+  // Form State (Matching Inventory/Purchase Form layout)
+  const [invoiceDistributorId, setInvoiceDistributorId] = useState('');
+  const [invoiceNumber, setInvoiceNumber] = useState('');
+  const [invoiceDate, setInvoiceDate] = useState('');
+  const [invoiceDiscountPct, setInvoiceDiscountPct] = useState(0);
+  const [invoiceVatPct, setInvoiceVatPct] = useState(0);
+  const [invoiceRows, setInvoiceRows] = useState([
+    { productName: '', productId: '', batch: '', price: 0, mrp: 0, quantity: 1, amount: 0 }
+  ]);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -52,7 +53,7 @@ export default function SalesInvoiceList() {
         api.get('/sales/metadata').catch(() => ({ data: { data: { products: [] } } }))
       ]);
       setOutlets(dRes.data?.items || dRes.data || []);
-      setProducts(pRes.data?.products || []);
+      setAllProducts(pRes.data?.products || []);
     } catch {}
   }, []);
 
@@ -61,75 +62,82 @@ export default function SalesInvoiceList() {
     loadMetadata();
   }, [loadData, loadMetadata]);
 
-  const calculateTotal = (items, discount, tax) => {
-    const subtotal = items.reduce((s, i) => s + (Number(i.amount) || 0), 0);
-    const afterDiscount = Math.max(0, subtotal - (Number(discount) || 0));
-    return afterDiscount + (Number(tax) || 0);
+  const addInvoiceRow = () => {
+    setInvoiceRows([
+      ...invoiceRows,
+      { productName: '', productId: '', batch: '', price: 0, mrp: 0, quantity: 1, amount: 0 }
+    ]);
   };
 
-  const handleProductChange = (index, productId) => {
-    const prod = products.find(p => p._id === productId);
-    const updated = [...form.items];
-    if (prod) {
-      updated[index] = {
-        productId: prod._id,
-        productName: prod.name,
-        batch: prod.batch || 'DEFAULT',
-        price: prod.mrp || prod.price || 0,
-        quantity: 1,
-        amount: prod.mrp || prod.price || 0
-      };
-    } else {
-      updated[index].productId = '';
+  const updateInvoiceRow = (index, field, value) => {
+    const next = [...invoiceRows];
+    const current = { ...next[index], [field]: value };
+    if (field === 'price' || field === 'quantity') {
+      const p = field === 'price' ? Number(value) : Number(current.price);
+      const q = field === 'quantity' ? Number(value) : Number(current.quantity);
+      current.amount = p * q;
     }
-    setForm({ ...form, items: updated });
+    next[index] = current;
+    setInvoiceRows(next);
   };
 
-  const handleItemChange = (index, field, value) => {
-    const updated = [...form.items];
-    const item = { ...updated[index], [field]: value };
-    if (field === 'quantity' || field === 'price') {
-      item.amount = (Number(item.quantity) || 0) * (Number(item.price) || 0);
-    }
-    updated[index] = item;
-    setForm({ ...form, items: updated });
+  const removeInvoiceRow = (index) => {
+    if (invoiceRows.length === 1) return;
+    setInvoiceRows(invoiceRows.filter((_, i) => i !== index));
   };
 
-  const addItemRow = () => {
-    setForm({
-      ...form,
-      items: [...form.items, { productId: '', productName: '', batch: '', price: 0, quantity: 1, amount: 0 }]
-    });
+  const calculateInvoiceTotals = () => {
+    const totalAmount = invoiceRows.reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
+    const discount = (totalAmount * (Number(invoiceDiscountPct) || 0)) / 100;
+    const taxableAmount = Math.max(0, totalAmount - discount);
+    const vat = (taxableAmount * (Number(invoiceVatPct) || 0)) / 100;
+    const netTotal = taxableAmount + vat;
+    return { totalAmount, discount, taxableAmount, vat, netTotal };
   };
 
-  const removeItemRow = (index) => {
-    if (form.items.length <= 1) return;
-    setForm({ ...form, items: form.items.filter((_, i) => i !== index) });
+  const resetForm = () => {
+    setInvoiceDistributorId('');
+    setInvoiceNumber('');
+    setInvoiceDate('');
+    setInvoiceDiscountPct(0);
+    setInvoiceVatPct(0);
+    setInvoiceRows([
+      { productName: '', productId: '', batch: '', price: 0, mrp: 0, quantity: 1, amount: 0 }
+    ]);
+    setError('');
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.distributor) {
+    if (!invoiceDistributorId) {
       setError('Please select an outlet / distributor');
       return;
     }
     setSaving(true);
     setError('');
     try {
-      const netTotal = calculateTotal(form.items, form.discountAmount, form.taxAmount);
+      const totals = calculateInvoiceTotals();
       const payload = {
-        ...form,
-        netTotal
+        distributor: invoiceDistributorId,
+        invoiceNumber,
+        invoiceDate,
+        items: invoiceRows,
+        discountPct: invoiceDiscountPct,
+        vatPct: invoiceVatPct,
+        totalAmount: totals.totalAmount,
+        netTotal: totals.netTotal
       };
+
       if (modal === 'edit' && selectedInvoice) {
         await api.patch(`/sales-invoices/${selectedInvoice._id}`, payload);
       } else {
         await api.post('/sales-invoices', payload);
       }
       setModal(null);
+      resetForm();
       loadData();
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to save sales invoice');
+      setError(err.response?.data?.message || 'Failed to generate sales invoice');
     } finally {
       setSaving(false);
     }
@@ -153,15 +161,7 @@ export default function SalesInvoiceList() {
           <p className="text-xs text-slate-500">View, create and manage sales invoices & billing records.</p>
         </div>
         <Button onClick={() => {
-          setForm({
-            distributor: '',
-            invoiceDate: '',
-            items: [{ productId: '', productName: '', batch: '', price: 0, quantity: 1, amount: 0 }],
-            discountAmount: 0,
-            taxAmount: 0,
-            remarks: ''
-          });
-          setError('');
+          resetForm();
           setModal('create');
         }}>
           <Plus className="h-4 w-4 mr-1.5" /> Create Sales Invoice
@@ -218,14 +218,12 @@ export default function SalesInvoiceList() {
                       title="Edit Invoice"
                       onClick={() => {
                         setSelectedInvoice(inv);
-                        setForm({
-                          distributor: inv.distributor?._id || inv.distributor || '',
-                          invoiceDate: inv.invoiceDate || '',
-                          items: inv.items?.length ? inv.items : [{ productId: '', productName: '', batch: '', price: 0, quantity: 1, amount: 0 }],
-                          discountAmount: inv.discountAmount || 0,
-                          taxAmount: inv.taxAmount || 0,
-                          remarks: inv.remarks || ''
-                        });
+                        setInvoiceDistributorId(inv.distributor?._id || inv.distributor || '');
+                        setInvoiceNumber(inv.invoiceNumber || inv.billNumber || '');
+                        setInvoiceDate(inv.invoiceDate || '');
+                        setInvoiceDiscountPct(inv.discountPct || 0);
+                        setInvoiceVatPct(inv.vatPct || 0);
+                        setInvoiceRows(inv.items?.length ? inv.items : [{ productName: '', productId: '', batch: '', price: 0, mrp: 0, quantity: 1, amount: 0 }]);
                         setModal('edit');
                       }}
                       className="p-1.5 text-slate-600 hover:bg-slate-100 rounded"
@@ -301,103 +299,169 @@ export default function SalesInvoiceList() {
         )}
       </Modal>
 
-      {/* Create / Edit Modal */}
-      <Modal open={modal === 'create' || modal === 'edit'} onClose={() => setModal(null)} title={modal === 'edit' ? 'Edit Sales Invoice' : 'Create Sales Invoice'}>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {error && <div className="p-3 bg-red-50 text-red-600 rounded text-xs font-bold">{error}</div>}
+      {/* Create / Edit Sales Invoice Modal (Full Wide Form matching Inventory section) */}
+      <Modal open={modal === 'create' || modal === 'edit'} onClose={() => setModal(null)} title={modal === 'edit' ? 'Edit Sales Invoice' : 'New Sales Invoice'} wide>
+        {error && <div className="mb-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-600">{error}</div>}
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-end bg-slate-50 dark:bg-slate-900/30 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-inner">
+            <div className="space-y-1">
+              <Select
+                label="Select Outlet / Distributor *"
+                value={invoiceDistributorId}
+                onChange={e => setInvoiceDistributorId(e.target.value)}
+                options={[
+                  { value: '', label: 'Select outlet...' },
+                  ...outlets.map(o => ({ value: o._id, label: o.name }))
+                ]}
+                required
+                className="h-11"
+              />
+            </div>
+            {invoiceDistributorId && (
+              <div className="text-xs space-y-1.5 p-4 bg-white dark:bg-slate-800 rounded-xl border shadow-sm flex flex-col justify-center min-h-[68px]">
+                {(() => {
+                  const o = outlets.find(x => x._id === invoiceDistributorId);
+                  return o ? (
+                    <>
+                      <div className="flex justify-between">
+                        <span className="text-slate-400 font-medium">Phone</span>
+                        <span className="font-bold">{o.phone || 'N/A'}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-400 font-medium">PAN / VAT</span>
+                        <span className="font-bold">{o.panVat || 'N/A'}</span>
+                      </div>
+                    </>
+                  ) : null;
+                })()}
+              </div>
+            )}
+          </div>
 
-          <Select
-            label="Select Outlet / Distributor *"
-            required
-            value={form.distributor}
-            onChange={e => setForm({ ...form, distributor: e.target.value })}
-            options={[
-              { value: '', label: '-- Choose Outlet --' },
-              ...outlets.map(o => ({ value: o._id, label: o.name }))
-            ]}
-          />
+          <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider flex items-center gap-2">
+              <FileText className="h-4 w-4 text-primary-500" /> Invoice Details
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <Input
+                label="Invoice NO"
+                placeholder="e.g. INV-2026-001"
+                value={invoiceNumber}
+                onChange={e => setInvoiceNumber(e.target.value)}
+                className="h-11"
+              />
+              <DatePicker
+                label="Invoice Issue Date"
+                value={invoiceDate}
+                onChange={val => setInvoiceDate(val)}
+                className="h-11"
+                position="bottom"
+              />
+            </div>
+          </div>
 
-          <div className="space-y-2">
-            <label className="text-xs font-bold text-slate-600 dark:text-slate-300">Invoice Items *</label>
-            {form.items.map((item, idx) => (
-              <div key={idx} className="grid grid-cols-12 gap-2 items-center bg-slate-50 dark:bg-slate-800 p-2 rounded-lg text-xs">
-                <div className="col-span-5">
-                  <select
-                    className="w-full border rounded p-1.5 text-xs bg-white dark:bg-slate-900"
-                    value={item.productId}
-                    onChange={e => handleProductChange(idx, e.target.value)}
-                  >
-                    <option value="">-- Select Product --</option>
-                    {products.map(p => <option key={p._id} value={p._id}>{p.name} (NPR {p.mrp || p.price})</option>)}
-                  </select>
+          <div className="space-y-4">
+            <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider">Invoice Items</h3>
+            {invoiceRows.map((row, idx) => (
+              <div key={idx} className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3 relative">
+                <div className="flex gap-4">
+                  <div className="flex-[2]">
+                    <Select
+                      label="Product Name"
+                      className="w-full h-10"
+                      value={row.productId}
+                      onChange={(e) => {
+                        const prod = allProducts.find(p => p._id === e.target.value);
+                        updateInvoiceRow(idx, 'productId', e.target.value);
+                        updateInvoiceRow(idx, 'productName', prod?.productName || prod?.name || '');
+                        if (prod) {
+                          updateInvoiceRow(idx, 'price', prod.mrp || prod.price || 0);
+                          updateInvoiceRow(idx, 'mrp', prod.mrp || 0);
+                          updateInvoiceRow(idx, 'batch', prod.batchNumber || prod.batch || '');
+                        }
+                      }}
+                      options={[
+                        { value: '', label: 'Select product...' },
+                        ...allProducts.map(p => ({
+                          value: p._id,
+                          label: `${p.productName || p.name} ${p.batchNumber ? `(Batch: ${p.batchNumber})` : ''}`
+                        }))
+                      ]}
+                      required
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <Input label="Batch NO" value={row.batch} onChange={e => updateInvoiceRow(idx, 'batch', e.target.value)} placeholder="Batch" className="h-10" />
+                  </div>
                 </div>
-                <div className="col-span-2">
-                  <input
-                    type="number"
-                    min="1"
-                    className="w-full border rounded p-1.5 text-xs text-right"
-                    placeholder="Qty"
-                    value={item.quantity}
-                    onChange={e => handleItemChange(idx, 'quantity', e.target.value)}
-                  />
+
+                <div className="grid grid-cols-2 xs:grid-cols-5 gap-3">
+                  <Input label="Selling Rate" type="number" min="0" step="0.01" value={row.price} onChange={e => updateInvoiceRow(idx, 'price', e.target.value)} required className="h-10" />
+                  <Input label="MRP" type="number" min="0" step="0.01" value={row.mrp} onChange={e => updateInvoiceRow(idx, 'mrp', e.target.value)} className="h-10" />
+                  <Input label="QTY" type="number" min="1" value={row.quantity} onChange={e => updateInvoiceRow(idx, 'quantity', e.target.value)} required className="h-10" />
+                  <div className="space-y-1.5 col-span-2 xs:col-span-2">
+                    <span className="block text-xs font-bold text-slate-400 uppercase">Amount</span>
+                    <div className="h-10 px-3 flex items-center bg-slate-50 dark:bg-slate-800 rounded-lg border text-sm font-semibold">
+                      {formatMoney(row.amount)}
+                    </div>
+                  </div>
                 </div>
-                <div className="col-span-2">
-                  <input
-                    type="number"
-                    min="0"
-                    className="w-full border rounded p-1.5 text-xs text-right"
-                    placeholder="Rate"
-                    value={item.price}
-                    onChange={e => handleItemChange(idx, 'price', e.target.value)}
-                  />
-                </div>
-                <div className="col-span-2 font-bold text-right">
-                  {formatMoney(item.amount)}
-                </div>
-                <div className="col-span-1 text-center">
-                  <button type="button" onClick={() => removeItemRow(idx)} className="text-red-500 p-1">
+
+                {invoiceRows.length > 1 && (
+                  <button type="button" onClick={() => removeInvoiceRow(idx)} className="absolute -top-2 -right-2 bg-white dark:bg-slate-800 p-1.5 rounded-full border shadow-sm text-red-500 hover:text-red-700">
                     <X className="h-4 w-4" />
                   </button>
-                </div>
+                )}
               </div>
             ))}
-            <Button type="button" variant="outline" size="sm" onClick={addItemRow} className="w-full mt-1">
-              + Add Item
+          </div>
+
+          <div className="flex flex-col md:flex-row justify-between items-start gap-6 border-t pt-6">
+            <Button type="button" variant="outline" size="sm" onClick={addInvoiceRow} className="w-full sm:w-auto">
+              <Plus className="h-4 w-4 mr-1" /> Add Product
             </Button>
+
+            <div className="w-full md:w-80 bg-slate-50 dark:bg-slate-900/50 p-4 rounded-xl border space-y-3">
+              <div className="flex justify-between text-sm">
+                <span className="text-slate-500 font-medium">Subtotal Amount:</span>
+                <span className="font-bold">{formatMoney(calculateInvoiceTotals().totalAmount)}</span>
+              </div>
+
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-sm text-slate-500 font-medium shrink-0">Discount %:</span>
+                <Input type="number" min="0" max="100" step="0.001" className="h-9 w-24 text-right" value={invoiceDiscountPct} onChange={e => setInvoiceDiscountPct(Number(e.target.value))} />
+              </div>
+
+              <div className="flex justify-between text-sm">
+                <span className="text-slate-500 font-medium">Discount:</span>
+                <span className="font-semibold text-red-500">-{formatMoney(calculateInvoiceTotals().discount)}</span>
+              </div>
+
+              <div className="flex justify-between text-sm border-t border-dashed pt-2">
+                <span className="text-slate-500 font-medium">Taxable Amount:</span>
+                <span className="font-bold">{formatMoney(calculateInvoiceTotals().taxableAmount)}</span>
+              </div>
+
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-sm text-slate-500 font-medium shrink-0">VAT %:</span>
+                <Input type="number" min="0" max="100" step="0.001" className="h-9 w-24 text-right" value={invoiceVatPct} onChange={e => setInvoiceVatPct(Number(e.target.value))} />
+              </div>
+
+              <div className="flex justify-between text-sm">
+                <span className="text-slate-500 font-medium">VAT:</span>
+                <span className="font-semibold text-emerald-600">+{formatMoney(calculateInvoiceTotals().vat)}</span>
+              </div>
+
+              <div className="flex justify-between border-t mt-3 pt-3">
+                <span className="text-lg font-bold">Net Total:</span>
+                <span className="text-lg font-extrabold text-primary-600">{formatMoney(calculateInvoiceTotals().netTotal)}</span>
+              </div>
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <Input
-              label="Discount (NPR)"
-              type="number"
-              min="0"
-              value={form.discountAmount}
-              onChange={e => setForm({ ...form, discountAmount: e.target.value })}
-            />
-            <Input
-              label="Tax Amount (NPR)"
-              type="number"
-              min="0"
-              value={form.taxAmount}
-              onChange={e => setForm({ ...form, taxAmount: e.target.value })}
-            />
-          </div>
-
-          <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg flex justify-between items-center text-sm font-bold">
-            <span>Net Total:</span>
-            <span className="text-lg text-primary-600">{formatMoney(calculateTotal(form.items, form.discountAmount, form.taxAmount))}</span>
-          </div>
-
-          <Textarea
-            label="Remarks"
-            value={form.remarks}
-            onChange={e => setForm({ ...form, remarks: e.target.value })}
-            placeholder="Optional billing notes..."
-          />
-
-          <div className="flex justify-end gap-2 pt-4">
-            <Button type="button" variant="outline" onClick={() => setModal(null)}>Cancel</Button>
-            <Button type="submit" loading={saving}>{modal === 'edit' ? 'Update Invoice' : 'Generate Sales Invoice'}</Button>
+          <div className="flex justify-end gap-3 border-t pt-6">
+            <Button type="button" variant="outline" onClick={() => setModal(null)} className="px-6">Cancel</Button>
+            <Button type="submit" loading={saving} className="px-8">{modal === 'edit' ? 'Update Invoice' : 'Generate Sales Invoice'}</Button>
           </div>
         </form>
       </Modal>

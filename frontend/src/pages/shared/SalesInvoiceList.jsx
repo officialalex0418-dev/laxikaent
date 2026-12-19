@@ -349,7 +349,7 @@ export default function SalesInvoiceList() {
                       placeholder="Select product..."
                       value={row.productId}
                       onChange={(e) => {
-                        const prod = allProducts.find(p => p._id === e.target.value);
+                        const prod = allProducts.find(p => String(p._id) === String(e.target.value));
                         updateInvoiceRow(idx, 'productId', e.target.value);
                         updateInvoiceRow(idx, 'productName', prod?.productName || prod?.name || '');
                         updateInvoiceRow(idx, 'batch', prod?.batchNumber || prod?.batch || '');
@@ -360,7 +360,7 @@ export default function SalesInvoiceList() {
                       }}
                       options={[
                         ...allProducts.map(p => ({
-                          value: p._id,
+                          value: String(p._id),
                           label: `${p.productName || p.name}`
                         }))
                       ]}

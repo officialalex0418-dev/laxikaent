@@ -909,9 +909,9 @@ export default function InventoryPage() {
                         placeholder="Select product..."
                         value={row.productId}
                         onChange={(e) => {
-                          const prod = allProducts.find(p => p._id === e.target.value);
+                          const prod = allProducts.find(p => String(p._id) === String(e.target.value));
                           updatePurchaseRow(idx, 'productId', e.target.value);
-                          updatePurchaseRow(idx, 'productName', prod?.productName || '');
+                          updatePurchaseRow(idx, 'productName', prod?.productName || prod?.name || '');
                           if (prod) {
                             updatePurchaseRow(idx, 'price', prod.costPrice);
                             updatePurchaseRow(idx, 'mrp', prod.mrp || 0);
@@ -920,8 +920,8 @@ export default function InventoryPage() {
                         }}
                         options={[
                           ...allProducts.map(p => ({
-                            value: p._id,
-                            label: `${p.productName} ${p.batchNumber ? `(Batch: ${p.batchNumber})` : ''}`
+                            value: String(p._id),
+                            label: `${p.productName || p.name} ${p.batchNumber ? `(Batch: ${p.batchNumber})` : ''}`
                           }))
                         ]}
                         required
@@ -1075,9 +1075,9 @@ export default function InventoryPage() {
                       placeholder="Select product..."
                       value={row.productId}
                       onChange={(e) => {
-                        const prod = allProducts.find(p => p._id === e.target.value);
+                        const prod = allProducts.find(p => String(p._id) === String(e.target.value));
                         updateInvoiceRow(idx, 'productId', e.target.value);
-                        updateInvoiceRow(idx, 'productName', prod?.productName || '');
+                        updateInvoiceRow(idx, 'productName', prod?.productName || prod?.name || '');
                         updateInvoiceRow(idx, 'batch', prod?.batchNumber || '');
                         if (prod) {
                           updateInvoiceRow(idx, 'price', prod.sellingPrice);
@@ -1086,8 +1086,8 @@ export default function InventoryPage() {
                       }}
                       options={[
                         ...allProducts.map(p => ({
-                          value: p._id,
-                          label: `${p.productName} (Stock: ${p.quantity})`
+                          value: String(p._id),
+                          label: `${p.productName || p.name} (Stock: ${p.quantity})`
                         }))
                       ]}
                       required

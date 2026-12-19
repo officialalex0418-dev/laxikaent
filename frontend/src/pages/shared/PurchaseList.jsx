@@ -371,7 +371,7 @@ export default function PurchaseList() {
                       placeholder="Select product..."
                       value={row.productId}
                       onChange={(e) => {
-                        const prod = allProducts.find(p => p._id === e.target.value);
+                        const prod = allProducts.find(p => String(p._id) === String(e.target.value));
                         updatePurchaseRow(idx, 'productId', e.target.value);
                         updatePurchaseRow(idx, 'productName', prod?.productName || prod?.name || '');
                         if (prod) {
@@ -382,7 +382,7 @@ export default function PurchaseList() {
                       }}
                       options={[
                         ...allProducts.map(p => ({
-                          value: p._id,
+                          value: String(p._id),
                           label: `${p.productName || p.name} ${p.batchNumber ? `(Batch: ${p.batchNumber})` : ''}`
                         }))
                       ]}

@@ -86,17 +86,19 @@ export const Select = ({ label, options = [], className, ...props }) => (
   </label>
 );
 
-export const SearchableSelect = ({ label, options = [], value, onChange, placeholder = 'Select option...', className, required }) => {
+export const SearchableSelect = ({ label, options = [], value, onChange, placeholder = 'Select product...', className, required }) => {
   const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState('');
+  const [query, setQuery] = useState('');
   const ref = useRef(null);
 
-  const selectedOption = options.find(o => String(o.value) === String(value));
+  const selectedOption = options.find(o => o && String(o.value) === String(value));
+  const displayValue = open ? query : (selectedOption ? selectedOption.label : '');
 
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (ref.current && !ref.current.contains(e.target)) {
         setOpen(false);
+        setQuery('');
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -104,61 +106,63 @@ export const SearchableSelect = ({ label, options = [], value, onChange, placeho
   }, []);
 
   const filteredOptions = options.filter(o =>
-    (o.label || '').toLowerCase().includes(search.toLowerCase())
+    !query || (o.label || '').toLowerCase().includes(query.toLowerCase())
   );
 
   return (
     <label className="block relative" ref={ref}>
       {label && <span className="mb-1.5 block text-sm font-medium">{label}</span>}
-      <div
-        onClick={() => setOpen(!open)}
-        className={cn(
-          'input cursor-pointer flex items-center justify-between text-sm min-h-[40px] bg-white dark:bg-slate-900',
-          !selectedOption && 'text-slate-400',
-          className
-        )}
-      >
-        <span className="truncate font-normal">{selectedOption ? selectedOption.label : placeholder}</span>
-        <ChevronDown className={cn("h-4 w-4 text-slate-400 shrink-0 transition-transform ml-2", open && "rotate-180")} />
+      <div className="relative">
+        <input
+          type="text"
+          required={required}
+          placeholder={selectedOption ? selectedOption.label : placeholder}
+          value={displayValue}
+          onFocus={() => {
+            setOpen(true);
+            setQuery(selectedOption ? selectedOption.label : '');
+          }}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setOpen(true);
+          }}
+          className={cn(
+            'input pr-8 text-sm bg-white dark:bg-slate-900',
+            className
+          )}
+        />
+        <ChevronDown
+          className={cn(
+            'absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none transition-transform',
+            open && 'rotate-180'
+          )}
+        />
       </div>
 
       {open && (
-        <div className="absolute z-[9999] left-0 right-0 mt-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl p-2 max-h-60 overflow-hidden flex flex-col">
-          <div className="relative mb-2 shrink-0">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
-            <input
-              type="text"
-              autoFocus
-              placeholder="Type to search..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary-500"
-            />
-          </div>
-
-          <div className="overflow-y-auto flex-1 divide-y divide-slate-100 dark:divide-slate-800">
-            {filteredOptions.length === 0 ? (
-              <div className="p-3 text-xs text-slate-400 text-center">No matching options</div>
-            ) : (
-              filteredOptions.map((o) => (
-                <div
-                  key={o.value}
-                  onClick={() => {
-                    onChange({ target: { value: o.value } });
-                    setOpen(false);
-                    setSearch('');
-                  }}
-                  className={cn(
-                    'p-2.5 text-xs rounded-lg cursor-pointer transition flex items-center justify-between hover:bg-primary-50 dark:hover:bg-primary-900/20 hover:text-primary-600',
-                    String(o.value) === String(value) && 'bg-primary-50 text-primary-600 font-bold dark:bg-primary-900/30'
-                  )}
-                >
-                  <span className="truncate">{o.label}</span>
-                  {String(o.value) === String(value) && <Check className="h-3.5 w-3.5 shrink-0 ml-2" />}
-                </div>
-              ))
-            )}
-          </div>
+        <div className="absolute z-[9999] left-0 right-0 mt-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl p-1.5 max-h-60 overflow-y-auto flex flex-col divide-y divide-slate-100 dark:divide-slate-800">
+          {filteredOptions.length === 0 ? (
+            <div className="p-3 text-xs text-slate-400 text-center">No matching products</div>
+          ) : (
+            filteredOptions.map((o) => (
+              <div
+                key={o.value}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  onChange({ target: { value: o.value } });
+                  setOpen(false);
+                  setQuery('');
+                }}
+                className={cn(
+                  'p-2.5 text-xs rounded-lg cursor-pointer transition flex items-center justify-between hover:bg-primary-50 dark:hover:bg-primary-900/20 hover:text-primary-600',
+                  String(o.value) === String(value) && 'bg-primary-50 text-primary-600 font-bold dark:bg-primary-900/30'
+                )}
+              >
+                <span className="truncate">{o.label}</span>
+                {String(o.value) === String(value) && <Check className="h-3.5 w-3.5 shrink-0 ml-2" />}
+              </div>
+            ))
+          )}
         </div>
       )}
     </label>

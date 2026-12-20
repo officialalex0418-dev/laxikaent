@@ -489,13 +489,14 @@ export default function InventoryPage() {
           </div>
         </div>
         <Table
-          columns={['S.N', 'Name', 'Batch', 'Cost Price', 'MRP', 'Quantity', 'Expiry Date', 'Actions']}
+          columns={['S.N', 'Code', 'Name', 'Batch', 'Cost Price', 'MRP', 'Quantity', 'Expiry Date', 'Actions']}
           data={data.items}
           renderRow={(p, idx) => (
             <tr key={p._id} className="hover:bg-slate-50 dark:hover:bg-slate-800/60">
               <td className="table-td text-slate-500">
                 {idx + 1 + ((data.pagination?.page || 1) - 1) * (data.pagination?.limit || 10)}
               </td>
+              <td className="table-td font-mono text-xs font-bold text-slate-700 dark:text-slate-300">{p.sku || '—'}</td>
               <td className="table-td font-semibold">{p.productName}</td>
               <td className="table-td">{p.batchNumber || '-'}</td>
               <td className="table-td">{formatMoney(p.costPrice)}</td>
@@ -542,6 +543,7 @@ export default function InventoryPage() {
                   <div>
                     <span className="text-xs text-slate-400 mr-2">#{idx + 1 + ((data.pagination?.page || 1) - 1) * (data.pagination?.limit || 10)}</span>
                     <span className="font-bold">{p.productName}</span>
+                    {p.sku && <span className="block text-[11px] font-mono text-slate-400">Code: {p.sku}</span>}
                   </div>
                   <Badge color={p.isLowStock ? 'red' : 'green'}>{p.quantity} in stock</Badge>
                </div>

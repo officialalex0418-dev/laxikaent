@@ -128,13 +128,15 @@ export const SearchableSelect = ({
   );
 
   const handleCreateProduct = async (e) => {
-    e.preventDefault();
-    if (!newProdName.trim()) {
-      setModalErr('Product Name is required');
-      return;
-    }
+    if (e && e.preventDefault) e.preventDefault();
+    if (e && e.stopPropagation) e.stopPropagation();
+
     if (!newProdCode.trim()) {
       setModalErr('Product Code is required');
+      return;
+    }
+    if (!newProdName.trim()) {
+      setModalErr('Product Name is required');
       return;
     }
     setCreating(true);
@@ -146,7 +148,7 @@ export const SearchableSelect = ({
       if (onAddNewProduct) {
         const created = await onAddNewProduct({ productName: name, sku: code });
         if (created) {
-          onChange({ target: { value: created._id || created.value, label: created.productName || created.label } });
+          onChange({ target: { value: created._id || created.value, label: `${created.productName || created.label}` } });
         }
       } else {
         const { data: res } = await api.post('/inventory', {
@@ -250,8 +252,8 @@ export const SearchableSelect = ({
 
       {/* Quick Add Product Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-5 animate-in fade-in zoom-in duration-150">
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs" onClick={(e) => e.stopPropagation()}>
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-5 animate-in fade-in zoom-in duration-150" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b pb-3">
               <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <Plus className="h-5 w-5 text-primary-600" /> Add New Product
@@ -267,7 +269,7 @@ export const SearchableSelect = ({
 
             {modalErr && <div className="p-3 bg-red-50 text-red-600 rounded-lg text-xs font-semibold">{modalErr}</div>}
 
-            <form onSubmit={handleCreateProduct} className="space-y-4">
+            <div className="space-y-4">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
                   Product Code *
@@ -278,6 +280,13 @@ export const SearchableSelect = ({
                   placeholder="e.g. PRD-001 or SKU Code"
                   value={newProdCode}
                   onChange={(e) => setNewProdCode(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      handleCreateProduct(e);
+                    }
+                  }}
                   className="input w-full h-10 text-sm"
                   autoFocus
                 />
@@ -293,6 +302,13 @@ export const SearchableSelect = ({
                   placeholder="e.g. Conditioner 200ml"
                   value={newProdName}
                   onChange={(e) => setNewProdName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      handleCreateProduct(e);
+                    }
+                  }}
                   className="input w-full h-10 text-sm"
                 />
               </div>
@@ -306,15 +322,16 @@ export const SearchableSelect = ({
                   Cancel
                 </button>
                 <button
-                  type="submit"
+                  type="button"
                   disabled={creating}
+                  onClick={handleCreateProduct}
                   className="btn btn-primary px-5 py-2 text-sm flex items-center gap-2"
                 >
                   {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
                   <span>Add</span>
                 </button>
               </div>
-            </form>
+            </div>
           </div>
         </div>
       )}

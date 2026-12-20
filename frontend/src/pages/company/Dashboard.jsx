@@ -72,12 +72,16 @@ export default function CompanyDashboard() {
       <Card className="overflow-hidden border-none shadow-sm">
         <div className="flex flex-col items-center justify-between gap-4 p-4 text-center sm:p-6 sm:flex-row sm:text-left">
           <div className="flex flex-col items-center gap-4 sm:flex-row sm:gap-5">
-            <div className="flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-slate-50 shadow-inner dark:bg-slate-800/50">
-              {data.company?.logo ? (
-                <img src={fixFileUrl(data.company.logo)} alt="Logo" className="h-full w-full object-cover" />
-              ) : (
-                <Building2 className="h-8 w-8 sm:h-10 sm:w-10 text-primary-600" />
-              )}
+            <div className="flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-sm border border-slate-100 dark:bg-slate-800/50">
+              <img
+                src={fixFileUrl(data.company?.logo)}
+                alt="Logo"
+                className="h-full w-full object-contain p-1"
+                onError={(e) => {
+                  e.target.onerror = null;
+                  e.target.src = '/logo.png';
+                }}
+              />
             </div>
             <div className="space-y-1">
               <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{data.company?.name}</h1>

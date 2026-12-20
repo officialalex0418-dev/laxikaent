@@ -288,12 +288,16 @@ export default function DashboardLayout({ title, nav }) {
       )}>
         <div className="flex h-16 items-center justify-between border-b border-slate-200/80 px-4 dark:border-slate-800">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary-600 text-white shadow-xs">
-              {branding.logoUrl ? (
-                <img src={fixFileUrl(branding.logoUrl)} alt="Logo" className="h-full w-full object-cover rounded-xl" />
-              ) : (
-                <MapPin className="h-5 w-5 text-white" />
-              )}
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white shadow-xs border border-slate-100">
+              <img
+                src={fixFileUrl(branding.logoUrl)}
+                alt="Logo"
+                className="h-full w-full object-contain p-0.5 rounded-xl"
+                onError={(e) => {
+                  e.target.onerror = null;
+                  e.target.src = '/logo.png';
+                }}
+              />
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold leading-tight truncate text-slate-900 dark:text-white">

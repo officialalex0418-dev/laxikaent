@@ -112,14 +112,15 @@ export const fileToDataUrl = (file) => new Promise((resolve, reject) => {
  * Also ensures relative paths are prefixed with the API base URL.
  */
 export const fixFileUrl = (url) => {
-  if (!url) return url;
-  if (url.startsWith('data:')) return url;
-  if (url.startsWith('blob:')) return url;
+  if (!url) return '/logo.png';
+  if (url.startsWith('data:') || url.startsWith('blob:')) return url;
+  if (url === 'logo.png' || url === '/logo.png' || url === 'icon.jpg' || url === '/icon.jpg' || url === 'logo.jpeg' || url === '/logo.jpeg') {
+    return '/logo.png';
+  }
 
   const apiBase = import.meta.env.VITE_API_URL || '';
 
-  // If it's already an absolute URL but not from R2, return as is
-  if (url.startsWith('http')) {
+  if (url.startsWith('http://') || url.startsWith('https://')) {
     if (url.includes('r2.cloudflarestorage.com')) {
       try {
         const urlObj = new URL(url);
@@ -133,11 +134,12 @@ export const fixFileUrl = (url) => {
     return url;
   }
 
-  // If it's a relative path (the key), prefix with API base
-  // Remove leading slash if present to avoid double slashes
+  if (url.startsWith('/') && !url.includes('api/v1/files') && (url.endsWith('.png') || url.endsWith('.jpg') || url.endsWith('.jpeg') || url.endsWith('.svg'))) {
+    return url;
+  }
+
   const cleanKey = url.startsWith('/') ? url.substring(1) : url;
 
-  // If it doesn't already contain /api/v1/files, add it
   if (!cleanKey.includes('api/v1/files')) {
     return `${apiBase}/api/v1/files/${cleanKey}`;
   }

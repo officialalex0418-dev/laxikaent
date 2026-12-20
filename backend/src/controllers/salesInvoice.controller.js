@@ -297,6 +297,8 @@ export const updateSalesInvoice = asyncHandler(async (req, res) => {
     }
   }
 
+  if (paymentMethod !== undefined) updateData.paymentMethod = paymentMethod;
+
   const updatedInvoice = await SalesInvoice.findOneAndUpdate(
     { _id: id, company: companyId },
     { $set: updateData },

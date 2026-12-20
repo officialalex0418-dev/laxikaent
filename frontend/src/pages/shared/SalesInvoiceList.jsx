@@ -307,7 +307,7 @@ export default function SalesInvoiceList() {
       <Modal open={modal === 'create' || modal === 'edit'} onClose={() => setModal(null)} title={modal === 'edit' ? 'Edit Sales Invoice' : 'Create Sales Invoice'} wide>
         {error && <div className="mb-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-600">{error}</div>}
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid grid-cols-1 gap-6 bg-slate-50 dark:bg-slate-900/30 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-inner">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-end bg-slate-50 dark:bg-slate-900/30 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-inner">
             <div className="space-y-1">
               <Select
                 label="Outlet Name *"
@@ -322,7 +322,17 @@ export default function SalesInvoiceList() {
               />
             </div>
 
-            <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border shadow-sm">
+            <div className="space-y-1">
+              <DatePicker
+                label="Invoice Issue Date"
+                value={invoiceDate}
+                onChange={val => setInvoiceDate(val)}
+                className="h-11"
+                position="bottom"
+              />
+            </div>
+
+            <div className="md:col-span-2 bg-white dark:bg-slate-800 p-4 rounded-xl border shadow-sm">
               <p className="text-sm font-bold text-slate-700 dark:text-slate-200 mb-3">Payment Method *</p>
               <div className="flex flex-wrap gap-6">
                 {['Cash', 'Online/QR', 'Cheque', 'Credit'].map(method => (

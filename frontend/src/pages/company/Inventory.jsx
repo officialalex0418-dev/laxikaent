@@ -47,6 +47,7 @@ export default function InventoryPage() {
     { productName: '', productId: '', batch: '', price: 0, mrp: 0, quantity: 1, amount: 0 }
   ]);
   const [invoiceDistributorId, setInvoiceDistributorId] = useState('');
+  const [invoiceBillDate, setInvoiceBillDate] = useState('');
   const [invoiceDiscountPct, setInvoiceDiscountPct] = useState(0);
   const [invoiceVatPct, setInvoiceVatPct] = useState(0);
   const [invoicePaymentMethod, setInvoicePaymentMethod] = useState('');
@@ -173,11 +174,14 @@ export default function InventoryPage() {
         discountPct: invoiceDiscountPct,
         vatPct: invoiceVatPct,
         paymentMethod: invoicePaymentMethod,
-        distributorId: invoiceDistributorId
+        distributorId: invoiceDistributorId,
+        invoiceDate: invoiceBillDate,
+        saleDate: invoiceBillDate
       });
       setModal(null);
       setInvoiceRows([{ productName: '', productId: '', batch: '', price: 0, quantity: 1, amount: 0 }]);
       setInvoiceDistributorId('');
+      setInvoiceBillDate('');
       setInvoicePaymentMethod('');
       load();
       loadAllProducts();
@@ -1026,6 +1030,16 @@ export default function InventoryPage() {
                 ]}
                 required
                 className="h-11"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <DatePicker
+                label="Invoice Issue Date"
+                value={invoiceBillDate}
+                onChange={val => setInvoiceBillDate(val)}
+                className="h-11"
+                position="bottom"
               />
             </div>
 

@@ -4,11 +4,29 @@ import { ApiError, asyncHandler } from '../utils/ApiError.js';
 import { audit } from '../utils/audit.js';
 
 export const createSalesInvoice = asyncHandler(async (req, res) => {
-  const { distributorId, customerName, items, discountPct, vatPct, paymentMethod, dueDate, remarks } = req.body;
+  const { distributorId, customerName, items, discountPct, vatPct, paymentMethod, dueDate, remarks, invoiceDate, saleDate } = req.body;
   const companyId = req.companyId;
 
   if (!items || !items.length) {
     throw ApiError.badRequest('Invoice items are required');
+  }
+
+  let finalSaleDate = new Date();
+  const dateInput = invoiceDate || saleDate;
+  if (dateInput) {
+    const sDate = new Date(dateInput);
+    if (!isNaN(sDate.getTime())) {
+      const now = new Date();
+      if (sDate.toDateString() === now.toDateString()) {
+        finalSaleDate = now;
+      } else {
+        if (typeof dateInput === 'string' && dateInput.length <= 10) {
+          finalSaleDate = new Date(dateInput + 'T12:00:00');
+        } else {
+          finalSaleDate = sDate;
+        }
+      }
+    }
   }
 
   let distributor = null;
@@ -88,6 +106,7 @@ export const createSalesInvoice = asyncHandler(async (req, res) => {
     vatAmount,
     netTotal,
     paymentMethod,
+    saleDate: finalSaleDate,
     dueDate,
     remarks: remarks || ''
   });
@@ -113,7 +132,7 @@ export const createSalesInvoice = asyncHandler(async (req, res) => {
       distributor: distributorId,
       amount: netTotal,
       method: paymentMethodEnum,
-      paymentDate: new Date(),
+      paymentDate: finalSaleDate,
       remarks: `Auto-recorded payment for cash invoice ${invoiceNumber} (${paymentMethod})`,
       adjustedInvoices: [{ invoice: invoice._id, amount: netTotal }],
       createdBy: req.user._id
@@ -130,12 +149,23 @@ export const listSalesInvoices = asyncHandler(async (req, res) => {
   if (req.query.distributorId) filter.distributor = req.query.distributorId;
 
   if (req.query.fromDate || req.query.toDate) {
-    filter.createdAt = {};
-    if (req.query.fromDate) filter.createdAt.$gte = new Date(req.query.fromDate + 'T00:00:00');
-    if (req.query.toDate) filter.createdAt.$lte = new Date(req.query.toDate + 'T23:59:59.999');
+    filter.$or = [
+      { saleDate: {} },
+      { createdAt: {} }
+    ];
+    if (req.query.fromDate) {
+      const fDate = new Date(req.query.fromDate + 'T00:00:00');
+      filter.$or[0].saleDate.$gte = fDate;
+      filter.$or[1].createdAt.$gte = fDate;
+    }
+    if (req.query.toDate) {
+      const tDate = new Date(req.query.toDate + 'T23:59:59.999');
+      filter.$or[0].saleDate.$lte = tDate;
+      filter.$or[1].createdAt.$lte = tDate;
+    }
   }
 
-  const items = await SalesInvoice.find(filter).sort('-createdAt')
+  const items = await SalesInvoice.find(filter).sort({ saleDate: -1, createdAt: -1 })
     .populate('staff', 'name')
     .populate('distributor', 'name panVat registrationNumber phone address')
     .populate('items.product', 'costPrice sellingPrice price mrp')
@@ -154,7 +184,7 @@ export const getSalesInvoice = asyncHandler(async (req, res) => {
 
 export const updateSalesInvoice = asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const { items, discountPct, vatPct, customerName, remarks, dueDate } = req.body;
+  const { items, discountPct, vatPct, customerName, remarks, dueDate, invoiceDate, saleDate } = req.body;
   const companyId = req.companyId;
 
   const invoice = await SalesInvoice.findOne({ _id: id, company: companyId });
@@ -162,6 +192,23 @@ export const updateSalesInvoice = asyncHandler(async (req, res) => {
 
   const oldNetTotal = invoice.netTotal;
   const updateData = {};
+
+  const dateInput = invoiceDate || saleDate;
+  if (dateInput) {
+    const sDate = new Date(dateInput);
+    if (!isNaN(sDate.getTime())) {
+      const now = new Date();
+      if (sDate.toDateString() === now.toDateString()) {
+        updateData.saleDate = now;
+      } else {
+        if (typeof dateInput === 'string' && dateInput.length <= 10) {
+          updateData.saleDate = new Date(dateInput + 'T12:00:00');
+        } else {
+          updateData.saleDate = sDate;
+        }
+      }
+    }
+  }
 
   if (items !== undefined && Array.isArray(items)) {
     // 1. Reverse Inventory Changes from Old Items

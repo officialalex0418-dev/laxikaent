@@ -353,30 +353,59 @@ export default function SalesInvoiceList() {
               <div key={idx} className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3 relative">
                 <div className="flex gap-4">
                   <div className="flex-[2]">
-                    <SearchableSelect
-                      label="Product Name"
-                      className="w-full h-10 text-sm"
-                      placeholder="Select product..."
-                      value={row.productId}
-                      selectedLabel={row.productName}
-                      onChange={(e) => {
-                        const prod = allProducts.find(p => String(p._id) === String(e.target.value));
-                        updateInvoiceRow(idx, 'productId', e.target.value);
-                        updateInvoiceRow(idx, 'productName', prod?.productName || prod?.name || e.label || '');
-                        updateInvoiceRow(idx, 'batch', prod?.batchNumber || prod?.batch || '');
-                        if (prod) {
-                          updateInvoiceRow(idx, 'price', prod.mrp || prod.price || 0);
-                          updateInvoiceRow(idx, 'mrp', prod.mrp || 0);
-                        }
-                      }}
-                      options={[
-                        ...allProducts.map(p => ({
-                          value: String(p._id),
-                          label: `${p.productName || p.name}`
-                        }))
-                      ]}
-                      required
-                    />
+                    {row.productId === '' && row.productName ? (
+                      <div className="relative">
+                        <Input
+                          label="Product Name"
+                          value={row.productName}
+                          onChange={e => updateInvoiceRow(idx, 'productName', e.target.value)}
+                          placeholder="New Product Name"
+                          required
+                          className="h-10 text-sm"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            updateInvoiceRow(idx, 'productName', '');
+                            updateInvoiceRow(idx, 'productId', '');
+                          }}
+                          className="absolute -top-1 -right-1 bg-slate-100 dark:bg-slate-700 rounded-full p-1 shadow-md hover:bg-slate-200"
+                          title="Reset product selection"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ) : (
+                      <SearchableSelect
+                        label="Product Name"
+                        className="w-full h-10 text-sm"
+                        placeholder="Select product..."
+                        value={row.productId}
+                        selectedLabel={row.productName}
+                        onChange={(e) => {
+                          if (e.target.value === 'NEW') {
+                            updateInvoiceRow(idx, 'productId', '');
+                            updateInvoiceRow(idx, 'productName', e.target.customName || e.target.label || '');
+                            return;
+                          }
+                          const prod = allProducts.find(p => String(p._id) === String(e.target.value));
+                          updateInvoiceRow(idx, 'productId', e.target.value);
+                          updateInvoiceRow(idx, 'productName', prod?.productName || prod?.name || e.target.label || '');
+                          updateInvoiceRow(idx, 'batch', prod?.batchNumber || prod?.batch || '');
+                          if (prod) {
+                            updateInvoiceRow(idx, 'price', prod.mrp || prod.price || 0);
+                            updateInvoiceRow(idx, 'mrp', prod.mrp || 0);
+                          }
+                        }}
+                        options={[
+                          ...allProducts.map(p => ({
+                            value: String(p._id),
+                            label: `${p.productName || p.name}`
+                          }))
+                        ]}
+                        required
+                      />
+                    )}
                   </div>
                   <div className="flex-1">
                     <Input label="Batch NO" value={row.batch} onChange={e => updateInvoiceRow(idx, 'batch', e.target.value)} placeholder="Batch" className="h-10 text-sm" />

@@ -914,9 +914,14 @@ export default function InventoryPage() {
                         value={row.productId}
                         selectedLabel={row.productName}
                         onChange={(e) => {
+                          if (e.target.value === 'NEW') {
+                            updatePurchaseRow(idx, 'productId', '');
+                            updatePurchaseRow(idx, 'productName', e.target.customName || e.target.label || '');
+                            return;
+                          }
                           const prod = allProducts.find(p => String(p._id) === String(e.target.value));
                           updatePurchaseRow(idx, 'productId', e.target.value);
-                          updatePurchaseRow(idx, 'productName', prod?.productName || prod?.name || e.label || '');
+                          updatePurchaseRow(idx, 'productName', prod?.productName || prod?.name || e.target.label || '');
                           if (prod) {
                             updatePurchaseRow(idx, 'price', prod.costPrice);
                             updatePurchaseRow(idx, 'mrp', prod.mrp || 0);

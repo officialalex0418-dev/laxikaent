@@ -3,7 +3,7 @@
  * Self-contained — no external UI dependency beyond Tailwind + lucide icons.
  */
 import { useEffect, useState, useRef } from 'react';
-import { X, Loader2, Calendar, ChevronLeft, ChevronRight, Eye, EyeOff, Search, Check, ChevronDown } from 'lucide-react';
+import { X, Loader2, Calendar, ChevronLeft, ChevronRight, Eye, EyeOff, Search, Check, ChevronDown, Plus } from 'lucide-react';
 import { cn, formatDate, toLocalDateString } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 import { bsToAd, adToBs, nepaliMonths, nepaliYears, getBsMonthInfo } from '@/lib/nepaliDate';
@@ -86,7 +86,7 @@ export const Select = ({ label, options = [], className, ...props }) => (
   </label>
 );
 
-export const SearchableSelect = ({ label, options = [], value, onChange, placeholder = 'Select product...', className, required, selectedLabel }) => {
+export const SearchableSelect = ({ label, options = [], value, onChange, placeholder = 'Select product...', className, required, selectedLabel, allowCustom = true }) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const ref = useRef(null);
@@ -142,8 +142,23 @@ export const SearchableSelect = ({ label, options = [], value, onChange, placeho
 
       {open && (
         <div className="absolute z-[9999] left-0 right-0 mt-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl p-1.5 max-h-60 overflow-y-auto flex flex-col divide-y divide-slate-100 dark:divide-slate-800">
+          {allowCustom && query.trim() !== '' && (
+            <div
+              onMouseDown={(e) => {
+                e.preventDefault();
+                onChange({ target: { value: 'NEW', label: query.trim(), customName: query.trim() } });
+                setOpen(false);
+                setQuery('');
+              }}
+              className="p-2.5 text-xs font-bold text-primary-600 bg-primary-50/80 hover:bg-primary-100 dark:bg-primary-900/30 rounded-lg cursor-pointer flex items-center gap-1.5 transition"
+            >
+              <Plus className="h-3.5 w-3.5 shrink-0" />
+              <span>+ Add New Product: <span className="underline italic">"{query.trim()}"</span></span>
+            </div>
+          )}
+
           {filteredOptions.length === 0 ? (
-            <div className="p-3 text-xs text-slate-400 text-center">No matching products</div>
+            !allowCustom && <div className="p-3 text-xs text-slate-400 text-center">No matching products</div>
           ) : (
             filteredOptions.map((o) => (
               <div
@@ -163,6 +178,21 @@ export const SearchableSelect = ({ label, options = [], value, onChange, placeho
                 {String(o.value) === String(value) && <Check className="h-3.5 w-3.5 shrink-0 ml-2" />}
               </div>
             ))
+          )}
+
+          {allowCustom && (!query || query.trim() === '') && (
+            <div
+              onMouseDown={(e) => {
+                e.preventDefault();
+                onChange({ target: { value: 'NEW', label: '', customName: '' } });
+                setOpen(false);
+                setQuery('');
+              }}
+              className="p-2.5 text-xs font-semibold text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/20 rounded-lg cursor-pointer flex items-center gap-1.5 transition"
+            >
+              <Plus className="h-3.5 w-3.5 shrink-0" />
+              <span>+ Add New Custom Product</span>
+            </div>
           )}
         </div>
       )}

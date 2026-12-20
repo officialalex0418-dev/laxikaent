@@ -290,3 +290,51 @@ export const updatePurchase = asyncHandler(async (req, res) => {
   audit({ req, action: 'UPDATE_PURCHASE', entity: 'Purchase', entityId: id, meta: { oldNetTotal, newNetTotal: purchase.netTotal } });
   res.json({ success: true, data: purchase });
 });
+
+export const getPurchase = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const purchase = await Purchase.findOne({ _id: id, company: req.companyId })
+    .populate('staff', 'name')
+    .populate('vendor', 'name panVat registrationNumber');
+  if (!purchase) throw ApiError.notFound('Purchase entry not found');
+  res.json({ success: true, data: purchase });
+});
+
+export const deletePurchase = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw ApiError.badRequest('Invalid Purchase ID');
+  }
+
+  const purchase = await Purchase.findOne({ _id: id, company: req.companyId });
+  if (!purchase) throw ApiError.notFound('Purchase entry not found');
+
+  // 1. Reverse Inventory Quantities from the Deleted Purchase Items
+  for (const item of purchase.items) {
+    if (item.product) {
+      await Inventory.findByIdAndUpdate(item.product, {
+        $inc: { quantity: -Number(item.quantity) },
+        $push: {
+          movements: {
+            type: 'OUT',
+            quantity: item.quantity,
+            note: `Purchase Entry Deleted - Deducted Stock: Bill #${purchase.billNumber || purchase._id}`,
+            by: req.user._id
+          }
+        }
+      });
+    }
+  }
+
+  // 2. Adjust Vendor Balance
+  if (purchase.vendor) {
+    await mongoose.model('Vendor').findByIdAndUpdate(purchase.vendor, {
+      $inc: { outstandingBalance: -purchase.netTotal }
+    });
+  }
+
+  await Purchase.findByIdAndDelete(id);
+
+  audit({ req, action: 'DELETE_PURCHASE', entity: 'Purchase', entityId: id, meta: { billNumber: purchase.billNumber } });
+  res.json({ success: true, message: 'Purchase entry deleted successfully' });
+});

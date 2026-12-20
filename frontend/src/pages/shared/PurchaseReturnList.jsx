@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Plus, Undo2, XCircle, FileText } from 'lucide-react';
+import { Plus, Undo2, XCircle, FileText, Trash2 } from 'lucide-react';
 import { api } from '@/api/client';
 import { Card, Button, Input, Select, Modal, Table, Badge, Spinner, DatePicker, Pagination } from '@/components/ui';
 import { formatMoney, formatDate } from '@/lib/utils';
@@ -178,11 +178,9 @@ export default function PurchaseReturnList() {
                     <button className="p-1.5 text-blue-600 hover:bg-blue-50 rounded" title="View Details" onClick={() => { setSelectedReturn(r); setModal('view'); }}>
                       <FileText className="h-4 w-4" />
                     </button>
-                    {r.status === 'COMPLETED' && (
-                      <button className="p-1.5 text-red-600 hover:bg-red-50 rounded" title="Cancel & Revert" onClick={() => handleCancelReturn(r._id)}>
-                        <XCircle className="h-4 w-4" />
-                      </button>
-                    )}
+                    <button className="p-1.5 text-red-600 hover:bg-red-50 rounded" title="Delete Purchase Return" onClick={() => handleCancelReturn(r._id)}>
+                      <Trash2 className="h-4 w-4" />
+                    </button>
                   </div>
                 </td>
               </tr>

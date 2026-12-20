@@ -161,7 +161,9 @@ r.delete('/sales-invoices/:id', protect, authorize(...OWNERS), scopeCompany, req
 // ============ PURCHASES ============
 r.post('/purchases', protect, authorize(...ALL_STAFF), scopeCompany, requireFeature('vendorManagement'), validate({ body: schemas.createPurchase }), withIdempotency, purchase.createPurchase);
 r.get('/purchases', protect, authorize(...ALL_STAFF), scopeCompany, requireFeature('vendorManagement'), purchase.listPurchases);
+r.get('/purchases/:id', protect, authorize(...ALL_STAFF), scopeCompany, requireFeature('vendorManagement'), purchase.getPurchase);
 r.patch('/purchases/:id', protect, authorize(...MANAGERS), scopeCompany, requireFeature('vendorManagement'), purchase.updatePurchase);
+r.delete('/purchases/:id', protect, authorize(...ALL_STAFF), scopeCompany, requireFeature('vendorManagement'), purchase.deletePurchase);
 
 // ============ SALES RETURN ============
 r.get('/sales-returns', protect, authorize(...ALL_STAFF), scopeCompany, salesReturn.listSalesReturns);

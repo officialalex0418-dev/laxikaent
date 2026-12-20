@@ -48,7 +48,8 @@ export default function DistributorDetails() {
     discountPct: 0,
     vatPct: 13,
     paymentMethod: 'Credit',
-    dueDate: ''
+    dueDate: '',
+    invoiceDate: ''
   });
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -290,6 +291,8 @@ export default function DistributorDetails() {
     try {
       const res = await api.post('/sales-invoices', {
         ...newInvForm,
+        invoiceDate: newInvForm.invoiceDate,
+        saleDate: newInvForm.invoiceDate,
         distributorId: id
       });
       setSelectedInvoice(res.data.data);
@@ -299,7 +302,8 @@ export default function DistributorDetails() {
         discountPct: 0,
         vatPct: 13,
         paymentMethod: 'Credit',
-        dueDate: ''
+        dueDate: '',
+        invoiceDate: ''
       });
       load();
     } catch (err) {
@@ -944,9 +948,12 @@ export default function DistributorDetails() {
         {error && <div className="mb-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-600">{error}</div>}
         <form onSubmit={submitNewInvoice} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end bg-slate-50 dark:bg-slate-900/30 p-4 rounded-xl border">
-            <div className="space-y-4">
+            <div className="space-y-3">
                <Input label={entitySingular} value={distributor.name} disabled className="bg-slate-100" />
-               <DatePicker label="Due Date" value={newInvForm.dueDate} onChange={(val) => setNewInvForm({...newInvForm, dueDate: val})} required />
+               <div className="grid grid-cols-2 gap-3">
+                 <DatePicker label="Invoice Issue Date" value={newInvForm.invoiceDate} onChange={(val) => setNewInvForm({...newInvForm, invoiceDate: val})} />
+                 <DatePicker label="Due Date" value={newInvForm.dueDate} onChange={(val) => setNewInvForm({...newInvForm, dueDate: val})} />
+               </div>
             </div>
 
             <div className="bg-white dark:bg-slate-800 p-3 rounded-lg border">
@@ -1064,13 +1071,20 @@ export default function DistributorDetails() {
         {error && <div className="mb-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-600">{error}</div>}
         <form onSubmit={updateInvoice} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end bg-slate-50 dark:bg-slate-900/30 p-4 rounded-xl border">
-            <div className="space-y-4">
+            <div className="space-y-3">
                <Input label="Customer Name" value={editingInvoice?.customerName || ''} onChange={e => setEditingInvoice({...editingInvoice, customerName: e.target.value})} />
-               <DatePicker
-                 label="Due Date"
-                 value={editingInvoice?.dueDate ? (typeof editingInvoice.dueDate === 'string' ? editingInvoice.dueDate.split('T')[0] : editingInvoice.dueDate) : ''}
-                 onChange={(val) => setEditingInvoice({...editingInvoice, dueDate: val})}
-               />
+               <div className="grid grid-cols-2 gap-3">
+                 <DatePicker
+                   label="Invoice Issue Date"
+                   value={editingInvoice?.saleDate || editingInvoice?.invoiceDate || ''}
+                   onChange={(val) => setEditingInvoice({...editingInvoice, saleDate: val, invoiceDate: val})}
+                 />
+                 <DatePicker
+                   label="Due Date"
+                   value={editingInvoice?.dueDate ? (typeof editingInvoice.dueDate === 'string' ? editingInvoice.dueDate.split('T')[0] : editingInvoice.dueDate) : ''}
+                   onChange={(val) => setEditingInvoice({...editingInvoice, dueDate: val})}
+                 />
+               </div>
             </div>
 
             <div className="bg-white dark:bg-slate-800 p-3 rounded-lg border">

@@ -202,8 +202,26 @@ export const getLedger = asyncHandler(async (req, res) => {
 
 /** POST /invoices */
 export const createInvoice = asyncHandler(async (req, res) => {
-  const { distributorId, items, dueDate, remarks, saleDate } = req.body;
+  const { distributorId, items, dueDate, remarks, saleDate, invoiceDate } = req.body;
   const companyId = req.companyId;
+
+  let finalSaleDate = new Date();
+  const dateInput = saleDate || invoiceDate;
+  if (dateInput) {
+    const sDate = new Date(dateInput);
+    if (!isNaN(sDate.getTime())) {
+      const now = new Date();
+      if (sDate.toDateString() === now.toDateString()) {
+        finalSaleDate = now;
+      } else {
+        if (typeof dateInput === 'string' && dateInput.length <= 10) {
+          finalSaleDate = new Date(dateInput + 'T12:00:00');
+        } else {
+          finalSaleDate = sDate;
+        }
+      }
+    }
+  }
 
   const distributor = await Distributor.findOne({ _id: distributorId, company: companyId });
   if (!distributor) throw ApiError.notFound(getNotFoundMsg(req));
@@ -272,7 +290,7 @@ export const createInvoice = asyncHandler(async (req, res) => {
       vatAmount,
       netTotal,
       paymentMethod: 'Credit',
-      saleDate: saleDate || new Date(),
+      saleDate: finalSaleDate,
       dueDate,
       remarks
     }], session ? { session } : undefined);

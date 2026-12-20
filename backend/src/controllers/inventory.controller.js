@@ -27,6 +27,32 @@ export const listInventory = asyncHandler(async (req, res) => {
     ];
   }
 
+  // Auto-consolidate zero-quantity empty duplicates if an active duplicate exists with quantity > 0
+  try {
+    const duplicates = await Inventory.aggregate([
+      { $match: { company: req.companyId, isActive: true } },
+      { $group: { _id: "$productName", count: { $sum: 1 }, docs: { $push: "$$ROOT" } } },
+      { $match: { count: { $gt: 1 } } }
+    ]);
+
+    for (const group of duplicates) {
+      const docs = group.docs;
+      const filledDoc = docs.find(d => Number(d.quantity) > 0 || Number(d.costPrice) > 0);
+      if (filledDoc) {
+        for (const d of docs) {
+          if (d._id.toString() !== filledDoc._id.toString() && Number(d.quantity) === 0 && Number(d.costPrice) === 0) {
+            if (d.sku && !d.sku.startsWith('AUTO-') && filledDoc.sku.startsWith('AUTO-')) {
+              await Inventory.findByIdAndUpdate(filledDoc._id, { sku: d.sku });
+            }
+            await Inventory.findByIdAndUpdate(d._id, { isActive: false });
+          }
+        }
+      }
+    }
+  } catch (e) {
+    console.error('Auto-consolidation error:', e.message);
+  }
+
   const [items, total, lowStockCount, nearExpiryCount, expiredCount] = await Promise.all([
     Inventory.find(filter).populate('vendor', 'name').sort('productName').skip(skip).limit(limit),
     Inventory.countDocuments(filter),

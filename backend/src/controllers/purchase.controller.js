@@ -29,19 +29,31 @@ export const createPurchase = asyncHandler(async (req, res) => {
       const itemAmount = item.price * item.quantity;
       totalAmount += itemAmount;
 
-      let query = Inventory.findOne({
-        productName: item.productName,
-        batchNumber: item.batch,
-        company: companyId
-      });
-      if (session) query = query.session(session);
-      let product = await query.select('+movements');
+      let product = null;
+      const rawProdId = rawItem.productId || rawItem.product;
+
+      if (rawProdId && mongoose.Types.ObjectId.isValid(rawProdId)) {
+        let q = Inventory.findOne({ _id: rawProdId, company: companyId });
+        if (session) q = q.session(session);
+        product = await q.select('+movements');
+      }
+
+      if (!product) {
+        let q = Inventory.findOne({
+          company: companyId,
+          productName: { $regex: new RegExp(`^${item.productName.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&')}$`, 'i') },
+          isActive: true
+        });
+        if (session) q = q.session(session);
+        product = await q.select('+movements');
+      }
 
       if (product) {
         product.quantity += item.quantity;
         product.costPrice = item.price;
         product.mrp = item.mrp || product.mrp || 0;
         product.sellingPrice = product.mrp;
+        if (item.batch) product.batchNumber = item.batch;
         if (item.expiryDate) product.expiryDate = item.expiryDate;
         if (vendorId) product.vendor = vendorId;
 
@@ -202,17 +214,27 @@ export const updatePurchase = asyncHandler(async (req, res) => {
       const itemAmount = item.price * item.quantity;
       totalAmount += itemAmount;
 
-      let product = await Inventory.findOne({
-        productName: item.productName,
-        batchNumber: item.batch,
-        company: req.companyId
-      }).select('+movements');
+      let product = null;
+      const rawProdId = rawItem.productId || rawItem.product;
+
+      if (rawProdId && mongoose.Types.ObjectId.isValid(rawProdId)) {
+        product = await Inventory.findOne({ _id: rawProdId, company: req.companyId }).select('+movements');
+      }
+
+      if (!product) {
+        product = await Inventory.findOne({
+          company: req.companyId,
+          productName: { $regex: new RegExp(`^${item.productName.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&')}$`, 'i') },
+          isActive: true
+        }).select('+movements');
+      }
 
       if (product) {
         product.quantity += item.quantity;
         product.costPrice = item.price;
         product.mrp = item.mrp || product.mrp || 0;
         product.sellingPrice = product.mrp;
+        if (item.batch) product.batchNumber = item.batch;
         if (item.expiryDate) product.expiryDate = item.expiryDate;
 
         product.movements.push({

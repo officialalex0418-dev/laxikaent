@@ -913,12 +913,22 @@ export default function InventoryPage() {
                         placeholder="Select product..."
                         value={row.productId}
                         selectedLabel={row.productName}
-                        onChange={(e) => {
-                          if (e.target.value === 'NEW') {
-                            updatePurchaseRow(idx, 'productId', '');
-                            updatePurchaseRow(idx, 'productName', e.target.customName || e.target.label || '');
-                            return;
+                        onAddNewProduct={async ({ productName, sku }) => {
+                          const { data: res } = await api.post('/inventory', {
+                            productName,
+                            sku,
+                            costPrice: 0,
+                            sellingPrice: 0
+                          });
+                          const newProd = res.data?.product || res.data;
+                          if (newProd) {
+                            setAllProducts(prev => [...prev, newProd]);
+                            updatePurchaseRow(idx, 'productId', newProd._id);
+                            updatePurchaseRow(idx, 'productName', newProd.productName);
                           }
+                          return newProd;
+                        }}
+                        onChange={(e) => {
                           const prod = allProducts.find(p => String(p._id) === String(e.target.value));
                           updatePurchaseRow(idx, 'productId', e.target.value);
                           updatePurchaseRow(idx, 'productName', prod?.productName || prod?.name || e.target.label || '');

@@ -389,34 +389,44 @@ export default function PurchaseList() {
                       </div>
                     ) : (
                       <SearchableSelect
-                        label="Product Name"
-                        className="w-full h-10 text-sm"
-                        placeholder="Select product..."
-                        value={row.productId}
-                        selectedLabel={row.productName}
-                        onChange={(e) => {
-                          if (e.target.value === 'NEW') {
-                            updatePurchaseRow(idx, 'productId', '');
-                            updatePurchaseRow(idx, 'productName', e.target.customName || e.target.label || '');
-                            return;
-                          }
-                          const prod = allProducts.find(p => String(p._id) === String(e.target.value));
-                          updatePurchaseRow(idx, 'productId', e.target.value);
-                          updatePurchaseRow(idx, 'productName', prod?.productName || prod?.name || e.target.label || '');
-                          if (prod) {
-                            updatePurchaseRow(idx, 'price', prod.costPrice || prod.price || 0);
-                            updatePurchaseRow(idx, 'mrp', prod.mrp || 0);
-                            updatePurchaseRow(idx, 'batch', prod.batchNumber || prod.batch || '');
-                          }
-                        }}
-                        options={[
-                          ...allProducts.map(p => ({
-                            value: String(p._id),
-                            label: `${p.productName || p.name} ${p.batchNumber ? `(Batch: ${p.batchNumber})` : ''}`
-                          }))
-                        ]}
-                        required
-                      />
+                      label="Product Name"
+                      className="w-full h-10 text-sm"
+                      placeholder="Select product..."
+                      value={row.productId}
+                      selectedLabel={row.productName}
+                      onAddNewProduct={async ({ productName, sku }) => {
+                        const { data: res } = await api.post('/inventory', {
+                          productName,
+                          sku,
+                          costPrice: 0,
+                          sellingPrice: 0
+                        });
+                        const newProd = res.data?.product || res.data;
+                        if (newProd) {
+                          setAllProducts(prev => [...prev, newProd]);
+                          updatePurchaseRow(idx, 'productId', newProd._id);
+                          updatePurchaseRow(idx, 'productName', newProd.productName);
+                        }
+                        return newProd;
+                      }}
+                      onChange={(e) => {
+                        const prod = allProducts.find(p => String(p._id) === String(e.target.value));
+                        updatePurchaseRow(idx, 'productId', e.target.value);
+                        updatePurchaseRow(idx, 'productName', prod?.productName || prod?.name || e.target.label || '');
+                        if (prod) {
+                          updatePurchaseRow(idx, 'price', prod.costPrice || prod.price || 0);
+                          updatePurchaseRow(idx, 'mrp', prod.mrp || 0);
+                          updatePurchaseRow(idx, 'batch', prod.batchNumber || prod.batch || '');
+                        }
+                      }}
+                      options={[
+                        ...allProducts.map(p => ({
+                          value: String(p._id),
+                          label: `${p.productName || p.name} ${p.batchNumber ? `(Batch: ${p.batchNumber})` : ''}`
+                        }))
+                      ]}
+                      required
+                    />
                     )}
                   </div>
                   <div className="flex-1">

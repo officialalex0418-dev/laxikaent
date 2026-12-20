@@ -7,6 +7,7 @@ import { X, Loader2, Calendar, ChevronLeft, ChevronRight, Eye, EyeOff, Search, C
 import { cn, formatDate, toLocalDateString } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 import { bsToAd, adToBs, nepaliMonths, nepaliYears, getBsMonthInfo } from '@/lib/nepaliDate';
+import { api } from '@/api/client';
 
 export const Card = ({ className, children, ...props }) => (
   <div className={cn('card', className)} {...props}>{children}</div>
@@ -86,9 +87,25 @@ export const Select = ({ label, options = [], className, ...props }) => (
   </label>
 );
 
-export const SearchableSelect = ({ label, options = [], value, onChange, placeholder = 'Select product...', className, required, selectedLabel, allowCustom = true }) => {
+export const SearchableSelect = ({
+  label,
+  options = [],
+  value,
+  onChange,
+  placeholder = 'Select product...',
+  className,
+  required,
+  selectedLabel,
+  allowCustom = true,
+  onAddNewProduct
+}) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [showModal, setShowModal] = useState(false);
+  const [newProdName, setNewProdName] = useState('');
+  const [newProdCode, setNewProdCode] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [modalErr, setModalErr] = useState('');
   const ref = useRef(null);
 
   const selectedOption = options.find(o => o && String(o.value) === String(value));
@@ -110,93 +127,198 @@ export const SearchableSelect = ({ label, options = [], value, onChange, placeho
     !query || (o.label || '').toLowerCase().includes(query.toLowerCase())
   );
 
+  const handleCreateProduct = async (e) => {
+    e.preventDefault();
+    if (!newProdName.trim()) {
+      setModalErr('Product Name is required');
+      return;
+    }
+    if (!newProdCode.trim()) {
+      setModalErr('Product Code is required');
+      return;
+    }
+    setCreating(true);
+    setModalErr('');
+    try {
+      const code = newProdCode.trim();
+      const name = newProdName.trim();
+
+      if (onAddNewProduct) {
+        const created = await onAddNewProduct({ productName: name, sku: code });
+        if (created) {
+          onChange({ target: { value: created._id || created.value, label: created.productName || created.label } });
+        }
+      } else {
+        const { data: res } = await api.post('/inventory', {
+          productName: name,
+          sku: code,
+          costPrice: 0,
+          sellingPrice: 0,
+          quantity: 0
+        });
+        const created = res.data?.product || res.data;
+        if (created) {
+          onChange({ target: { value: created._id, label: created.productName } });
+        }
+      }
+      setShowModal(false);
+      setNewProdName('');
+      setNewProdCode('');
+    } catch (err) {
+      setModalErr(err.response?.data?.message || 'Failed to create product');
+    } finally {
+      setCreating(false);
+    }
+  };
+
   return (
-    <label className="block relative" ref={ref}>
-      {label && <span className="mb-1.5 block text-sm font-medium">{label}</span>}
-      <div className="relative">
-        <input
-          type="text"
-          required={required}
-          placeholder={placeholder}
-          value={displayValue}
-          onFocus={() => {
-            setOpen(true);
-            setQuery(activeText);
-          }}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setOpen(true);
-          }}
-          className={cn(
-            'input pr-8 text-sm bg-white dark:bg-slate-900',
-            className
-          )}
-        />
-        <ChevronDown
-          className={cn(
-            'absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none transition-transform',
-            open && 'rotate-180'
-          )}
-        />
-      </div>
+    <>
+      <label className="block relative" ref={ref}>
+        {label && <span className="mb-1.5 block text-sm font-medium">{label}</span>}
+        <div className="relative">
+          <input
+            type="text"
+            required={required}
+            placeholder={placeholder}
+            value={displayValue}
+            onFocus={() => {
+              setOpen(true);
+              setQuery(activeText);
+            }}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setOpen(true);
+            }}
+            className={cn(
+              'input pr-8 text-sm bg-white dark:bg-slate-900',
+              className
+            )}
+          />
+          <ChevronDown
+            className={cn(
+              'absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none transition-transform',
+              open && 'rotate-180'
+            )}
+          />
+        </div>
 
-      {open && (
-        <div className="absolute z-[9999] left-0 right-0 mt-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl p-1.5 max-h-60 overflow-y-auto flex flex-col divide-y divide-slate-100 dark:divide-slate-800">
-          {allowCustom && query.trim() !== '' && (
-            <div
-              onMouseDown={(e) => {
-                e.preventDefault();
-                onChange({ target: { value: 'NEW', label: query.trim(), customName: query.trim() } });
-                setOpen(false);
-                setQuery('');
-              }}
-              className="p-2.5 text-xs font-bold text-primary-600 bg-primary-50/80 hover:bg-primary-100 dark:bg-primary-900/30 rounded-lg cursor-pointer flex items-center gap-1.5 transition"
-            >
-              <Plus className="h-3.5 w-3.5 shrink-0" />
-              <span>+ Add New Product: <span className="underline italic">"{query.trim()}"</span></span>
-            </div>
-          )}
+        {open && (
+          <div className="absolute z-[9999] left-0 right-0 mt-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl p-1.5 max-h-60 overflow-y-auto flex flex-col divide-y divide-slate-100 dark:divide-slate-800">
+            {filteredOptions.length === 0 ? (
+              <div className="p-3 text-xs text-slate-400 text-center">No matching products</div>
+            ) : (
+              filteredOptions.map((o) => (
+                <div
+                  key={o.value}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    onChange({ target: { value: o.value, label: o.label } });
+                    setOpen(false);
+                    setQuery('');
+                  }}
+                  className={cn(
+                    'p-2.5 text-xs rounded-lg cursor-pointer transition flex items-center justify-between hover:bg-primary-50 dark:hover:bg-primary-900/20 hover:text-primary-600',
+                    String(o.value) === String(value) && 'bg-primary-50 text-primary-600 font-bold dark:bg-primary-900/30'
+                  )}
+                >
+                  <span className="truncate">{o.label}</span>
+                  {String(o.value) === String(value) && <Check className="h-3.5 w-3.5 shrink-0 ml-2" />}
+                </div>
+              ))
+            )}
 
-          {filteredOptions.length === 0 ? (
-            !allowCustom && <div className="p-3 text-xs text-slate-400 text-center">No matching products</div>
-          ) : (
-            filteredOptions.map((o) => (
+            {allowCustom && (
               <div
-                key={o.value}
                 onMouseDown={(e) => {
                   e.preventDefault();
-                  onChange({ target: { value: o.value, label: o.label } });
+                  setNewProdName(query.trim());
+                  setNewProdCode('');
+                  setModalErr('');
+                  setShowModal(true);
                   setOpen(false);
                   setQuery('');
                 }}
-                className={cn(
-                  'p-2.5 text-xs rounded-lg cursor-pointer transition flex items-center justify-between hover:bg-primary-50 dark:hover:bg-primary-900/20 hover:text-primary-600',
-                  String(o.value) === String(value) && 'bg-primary-50 text-primary-600 font-bold dark:bg-primary-900/30'
-                )}
+                className="p-2.5 text-xs font-bold text-primary-600 bg-primary-50/80 hover:bg-primary-100 dark:bg-primary-900/30 rounded-lg cursor-pointer flex items-center gap-1.5 transition"
               >
-                <span className="truncate">{o.label}</span>
-                {String(o.value) === String(value) && <Check className="h-3.5 w-3.5 shrink-0 ml-2" />}
+                <Plus className="h-4 w-4 shrink-0 text-primary-600" />
+                <span>+ Add New Product</span>
               </div>
-            ))
-          )}
+            )}
+          </div>
+        )}
+      </label>
 
-          {allowCustom && (!query || query.trim() === '') && (
-            <div
-              onMouseDown={(e) => {
-                e.preventDefault();
-                onChange({ target: { value: 'NEW', label: '', customName: '' } });
-                setOpen(false);
-                setQuery('');
-              }}
-              className="p-2.5 text-xs font-semibold text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/20 rounded-lg cursor-pointer flex items-center gap-1.5 transition"
-            >
-              <Plus className="h-3.5 w-3.5 shrink-0" />
-              <span>+ Add New Custom Product</span>
+      {/* Quick Add Product Modal */}
+      {showModal && (
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-5 animate-in fade-in zoom-in duration-150">
+            <div className="flex items-center justify-between border-b pb-3">
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <Plus className="h-5 w-5 text-primary-600" /> Add New Product
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowModal(false)}
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+              >
+                <X className="h-5 w-5" />
+              </button>
             </div>
-          )}
+
+            {modalErr && <div className="p-3 bg-red-50 text-red-600 rounded-lg text-xs font-semibold">{modalErr}</div>}
+
+            <form onSubmit={handleCreateProduct} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                  Product Code *
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. PRD-001 or SKU Code"
+                  value={newProdCode}
+                  onChange={(e) => setNewProdCode(e.target.value)}
+                  className="input w-full h-10 text-sm"
+                  autoFocus
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                  Product Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Conditioner 200ml"
+                  value={newProdName}
+                  onChange={(e) => setNewProdName(e.target.value)}
+                  className="input w-full h-10 text-sm"
+                />
+              </div>
+
+              <div className="flex justify-end gap-3 pt-4 border-t">
+                <button
+                  type="button"
+                  onClick={() => setShowModal(false)}
+                  className="btn btn-outline px-4 py-2 text-sm"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={creating}
+                  className="btn btn-primary px-5 py-2 text-sm flex items-center gap-2"
+                >
+                  {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+                  <span>Add</span>
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
-    </label>
+    </>
   );
 };
 

@@ -273,9 +273,6 @@ export const schemas = {
       amount: Joi.number().min(0).allow(null),
     }).unknown(true)),
   }).unknown(true),
-      amount: Joi.number().min(0),
-    })),
-  }),
 
   // ---- Inventory ----
   productBody: Joi.object({

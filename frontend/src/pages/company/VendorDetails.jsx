@@ -492,11 +492,13 @@ function VendorDetailsInner() {
         {activeTab === 'ledger' ? (
           <div id="vendor-ledger-table">
             <Table
-              columns={['Date & Time', 'Type/Ref', 'Debit (Purchase)', 'Credit (Payment)', 'Status', 'Actions']}
+              columns={['Issue Date', 'Type/Ref', 'Debit (Purchase)', 'Credit (Payment)', 'Status & Due Age', 'Actions']}
               data={history}
               renderRow={(item) => (
                 <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/60">
-                  <td className="table-td text-slate-500 whitespace-nowrap text-xs">{formatDateTime(item.date, dateFormat)}</td>
+                  <td className="table-td text-slate-500 whitespace-nowrap text-xs font-medium">
+                    {formatDate(item.issueDate || item.date, dateFormat)}
+                  </td>
                   <td className="table-td">
                     <p className="font-bold text-xs uppercase">{item.type}</p>
                     <p className="text-[10px] text-slate-400">
@@ -515,13 +517,20 @@ function VendorDetailsInner() {
                     {item.type !== 'PURCHASE' ? `- ${formatMoney(item.amount)}` : ''}
                   </td>
                   <td className="table-td">
-                    <Badge color={
-                      item.type === 'PURCHASE' ? 'blue' :
-                      item.type === 'PURCHASE_RETURN' ? 'amber' :
-                      item.type === 'VENDOR_ADJUSTMENT' ? 'purple' : 'green'
-                    }>
-                      {item.type === 'PURCHASE' ? 'Purchase' : item.type === 'PURCHASE_RETURN' ? 'Return' : item.type === 'VENDOR_ADJUSTMENT' ? 'Adjustment' : 'Payment'}
-                    </Badge>
+                    <div className="flex flex-col gap-1 items-start">
+                      <Badge color={
+                        item.type === 'PURCHASE' ? 'blue' :
+                        item.type === 'PURCHASE_RETURN' ? 'amber' :
+                        item.type === 'VENDOR_ADJUSTMENT' ? 'purple' : 'green'
+                      }>
+                        {item.type === 'PURCHASE' ? 'Purchase' : item.type === 'PURCHASE_RETURN' ? 'Return' : item.type === 'VENDOR_ADJUSTMENT' ? 'Adjustment' : 'Payment'}
+                      </Badge>
+                      {item.type === 'PURCHASE' && item.ageDays !== undefined && (
+                        <span className="text-[10px] font-bold text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700">
+                          {item.ageDays} {item.ageDays === 1 ? 'DAY' : 'DAYS'} AGE
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td className="table-td no-print">
                     <div className="flex gap-1">
@@ -543,16 +552,23 @@ function VendorDetailsInner() {
                 <div key={item.id} className="p-4 space-y-3 border-b dark:border-slate-800">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-[10px] font-bold uppercase text-slate-400">{formatDateTime(item.date, dateFormat)}</p>
+                      <p className="text-[10px] font-bold uppercase text-slate-400">Issue Date: {formatDate(item.issueDate || item.date, dateFormat)}</p>
                       <p className="font-bold text-xs uppercase">{item.type} {item.ref && `· ${item.ref}`}</p>
                     </div>
-                    <Badge color={
-                      item.type === 'PURCHASE' ? 'blue' :
-                      item.type === 'PURCHASE_RETURN' ? 'amber' :
-                      item.type === 'VENDOR_ADJUSTMENT' ? 'purple' : 'green'
-                    }>
-                      {item.type === 'PURCHASE' ? 'Purchase' : item.type === 'PURCHASE_RETURN' ? 'Return' : item.type === 'VENDOR_ADJUSTMENT' ? 'Adjustment' : 'Payment'}
-                    </Badge>
+                    <div className="flex flex-col items-end gap-1">
+                      <Badge color={
+                        item.type === 'PURCHASE' ? 'blue' :
+                        item.type === 'PURCHASE_RETURN' ? 'amber' :
+                        item.type === 'VENDOR_ADJUSTMENT' ? 'purple' : 'green'
+                      }>
+                        {item.type === 'PURCHASE' ? 'Purchase' : item.type === 'PURCHASE_RETURN' ? 'Return' : item.type === 'VENDOR_ADJUSTMENT' ? 'Adjustment' : 'Payment'}
+                      </Badge>
+                      {item.type === 'PURCHASE' && item.ageDays !== undefined && (
+                        <span className="text-[10px] font-bold text-slate-500 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded border">
+                          {item.ageDays} DAYS AGE
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div className="flex justify-between items-end">
                      <div>

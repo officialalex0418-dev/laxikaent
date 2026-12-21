@@ -28,7 +28,7 @@ export const getVendorDetails = asyncHandler(async (req, res) => {
   if (!vendor) throw ApiError.notFound('Vendor not found');
 
   const [purchases, payments, purchaseReturns, adjustments] = await Promise.all([
-    Purchase.find({ vendor: vendor._id, company: req.companyId }).sort('createdAt'),
+    Purchase.find({ vendor: vendor._id, company: req.companyId }),
     VendorPayment.find({ vendor: vendor._id, company: req.companyId }).sort('paymentDate'),
     PurchaseReturn.find({ vendor: vendor._id, company: req.companyId, status: 'COMPLETED' }).sort('returnDate'),
     VendorAdjustment.find({ vendor: vendor._id, company: req.companyId }).sort('adjustmentDate'),
@@ -46,50 +46,80 @@ export const getVendorDetails = asyncHandler(async (req, res) => {
     await vendor.save();
   }
 
+  const now = new Date();
+
+  const processedPurchases = purchases.map(p => {
+    const issueDate = p.billDate || p.purchaseDate || p.createdAt;
+    const ageDays = Math.max(0, Math.floor((now - new Date(issueDate)) / (1000 * 60 * 60 * 24)));
+    return {
+      ...p.toObject(),
+      issueDate,
+      ageDays
+    };
+  }).sort((a, b) => new Date(b.issueDate) - new Date(a.issueDate));
+
+  const history = [
+    ...purchases.map(p => {
+      const issueDate = p.billDate || p.purchaseDate || p.createdAt;
+      const ageDays = Math.max(0, Math.floor((now - new Date(issueDate)) / (1000 * 60 * 60 * 24)));
+      return {
+        id: p._id,
+        type: 'PURCHASE',
+        date: issueDate,
+        issueDate,
+        ageDays,
+        amount: p.netTotal,
+        ref: p.billNumber ? `Bill #${p.billNumber}` : 'Purchase',
+        createdAt: p.createdAt
+      };
+    }),
+    ...payments.map(p => ({
+        id: p._id,
+        type: 'PAYMENT',
+        date: p.paymentDate,
+        issueDate: p.paymentDate,
+        amount: p.amount,
+        ref: 'Payment',
+        method: p.method,
+        chequeDetails: p.chequeDetails,
+        createdAt: p.createdAt
+    })),
+    ...purchaseReturns.map(r => ({
+        id: r._id,
+        type: 'PURCHASE_RETURN',
+        date: r.returnDate,
+        issueDate: r.returnDate,
+        amount: r.totalAmount,
+        ref: r.returnNumber,
+        reason: r.reason,
+        createdAt: r.createdAt
+    })),
+    ...adjustments.map(a => ({
+        id: a._id,
+        type: 'VENDOR_ADJUSTMENT',
+        date: a.adjustmentDate || a.createdAt,
+        issueDate: a.adjustmentDate || a.createdAt,
+        amount: a.amount,
+        ref: a.claimType === 'Others' ? a.customClaimType : a.claimType,
+        method: a.paymentMode,
+        remarks: a.remarks,
+        createdAt: a.createdAt
+    }))
+  ].sort((a, b) => {
+    const dateDiff = new Date(b.issueDate || b.date) - new Date(a.issueDate || a.date);
+    if (dateDiff !== 0) return dateDiff;
+    return new Date(b.createdAt) - new Date(a.createdAt);
+  });
+
   res.json({
     success: true,
     data: {
       vendor,
-      purchases: purchases.reverse(),
+      purchases: processedPurchases,
       payments: payments.reverse(),
       purchaseReturns: purchaseReturns.reverse(),
       adjustments: adjustments.reverse(),
-      history: [
-        ...purchases.map(p => ({ id: p._id, type: 'PURCHASE', date: p.createdAt, amount: p.netTotal, ref: 'Purchase', createdAt: p.createdAt })),
-        ...payments.map(p => ({
-            id: p._id,
-            type: 'PAYMENT',
-            date: p.paymentDate,
-            amount: p.amount,
-            ref: 'Payment',
-            method: p.method,
-            chequeDetails: p.chequeDetails,
-            createdAt: p.createdAt
-        })),
-        ...purchaseReturns.map(r => ({
-            id: r._id,
-            type: 'PURCHASE_RETURN',
-            date: r.returnDate,
-            amount: r.totalAmount,
-            ref: r.returnNumber,
-            reason: r.reason,
-            createdAt: r.createdAt
-        })),
-        ...adjustments.map(a => ({
-            id: a._id,
-            type: 'VENDOR_ADJUSTMENT',
-            date: a.adjustmentDate || a.createdAt,
-            amount: a.amount,
-            ref: a.claimType === 'Others' ? a.customClaimType : a.claimType,
-            method: a.paymentMode,
-            remarks: a.remarks,
-            createdAt: a.createdAt
-        }))
-      ].sort((a, b) => {
-        const dateDiff = new Date(b.date) - new Date(a.date);
-        if (dateDiff !== 0) return dateDiff;
-        return new Date(b.createdAt) - new Date(a.createdAt);
-      })
+      history
     }
   });
 });

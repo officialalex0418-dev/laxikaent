@@ -595,43 +595,57 @@ export default function InventoryPage() {
               <div key={idx} className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3 relative">
                 <div className="flex gap-4">
                   <div className="flex-[2]">
-                    {row.productId === '' && row.productName && !editing ? (
+                    {editing || (row.productId === '' && row.productName) ? (
                       <div className="relative">
                         <Input
-                          label="Product Name"
+                          label="Product Name *"
                           value={row.productName}
                           onChange={e => updateProductRow(idx, 'productName', e.target.value)}
-                          placeholder="New Product Name"
+                          placeholder="Product Name"
                           required
-                          className="h-10 text-sm"
+                          className="h-10 text-sm font-semibold"
                         />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            updateProductRow(idx, 'productName', '');
-                            updateProductRow(idx, 'productId', '');
-                          }}
-                          className="absolute -top-1 -right-1 bg-slate-100 dark:bg-slate-700 rounded-full p-1 shadow-md hover:bg-slate-200"
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
+                        {!editing && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              updateProductRow(idx, 'productName', '');
+                              updateProductRow(idx, 'productId', '');
+                            }}
+                            className="absolute -top-1 -right-1 bg-slate-100 dark:bg-slate-700 rounded-full p-1 shadow-md hover:bg-slate-200"
+                            title="Reset product selection"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        )}
                       </div>
                     ) : (
-                      <Select
-                        label="Product Name"
+                      <SearchableSelect
+                        label="Product Name *"
                         className="w-full h-10 text-sm"
-                        value={row.productId || (editing ? editing._id : '')}
-                        disabled={!!editing}
-                        onChange={(e) => {
-                          if (e.target.value === 'NEW') {
-                            setQuickProductRowIndex(idx);
-                            setQuickProductSource('form');
-                            setModal('quickProduct');
-                            return;
+                        placeholder="Select product..."
+                        value={row.productId}
+                        selectedLabel={row.productName}
+                        onAddNewProduct={async ({ productName, sku }) => {
+                          const { data: res } = await api.post('/inventory', {
+                            productName,
+                            sku,
+                            costPrice: 0,
+                            sellingPrice: 0
+                          });
+                          const newProd = res.data?.product || res.data;
+                          if (newProd) {
+                            setAllProducts(prev => [...prev, newProd]);
+                            updateProductRow(idx, 'productId', newProd._id);
+                            updateProductRow(idx, 'productName', newProd.productName);
+                            updateProductRow(idx, 'sku', newProd.sku || '');
                           }
-                          const prod = allProducts.find(p => p._id === e.target.value);
+                          return newProd;
+                        }}
+                        onChange={(e) => {
+                          const prod = allProducts.find(p => String(p._id) === String(e.target.value));
                           updateProductRow(idx, 'productId', e.target.value);
-                          updateProductRow(idx, 'productName', prod?.productName || '');
+                          updateProductRow(idx, 'productName', prod?.productName || prod?.name || e.target.label || '');
                           if (prod) {
                             updateProductRow(idx, 'price', prod.costPrice);
                             updateProductRow(idx, 'mrp', prod.mrp || 0);
@@ -641,16 +655,17 @@ export default function InventoryPage() {
                           }
                         }}
                         options={[
-                          { value: '', label: 'Select product...' },
-                          ...(!editing ? [{ value: 'NEW', label: '+ Add New Product' }] : []),
                           ...allProducts.map(p => ({
-                            value: p._id,
-                            label: `${p.productName} ${p.batchNumber ? `(Batch: ${p.batchNumber})` : ''}`
+                            value: String(p._id),
+                            label: `${p.productName || p.name} ${p.batchNumber ? `(Batch: ${p.batchNumber})` : ''}`
                           }))
                         ]}
                         required
                       />
                     )}
+                  </div>
+                  <div className="flex-1">
+                    <Input label="Product Code" value={row.sku} onChange={e => updateProductRow(idx, 'sku', e.target.value)} placeholder="Code / SKU" className="h-10 text-sm font-mono" />
                   </div>
                   <div className="flex-1">
                     <Input label="Batch NO" value={row.batch} onChange={e => updateProductRow(idx, 'batch', e.target.value)} placeholder="Batch #" required className="h-10 text-sm" />
